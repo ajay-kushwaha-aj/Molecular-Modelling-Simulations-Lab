@@ -1,0 +1,734 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  Archive,
+  Bell,
+  BookOpen,
+  CheckCircle2,
+  Cpu,
+  ExternalLink,
+  FileText,
+  FlaskConical,
+  History,
+  Home,
+  Image as ImageIcon,
+  LayoutDashboard,
+  LogOut,
+  Mail,
+  Plus,
+  RotateCcw,
+  Search,
+  Settings,
+  Shield,
+  Sparkles,
+  Upload,
+  Users,
+} from 'lucide-react';
+import {
+  fetchAdminDashboard,
+  fetchAdminMe,
+  fetchRevisions,
+  importPublicationsCsv,
+  listAdminEntity,
+  logoutAdmin,
+  triggerWorkflowAction,
+  upsertAdminEntity,
+  type AdminUser,
+  type DashboardPayload,
+} from '../../lib/cmsApi';
+import { SeoHead } from '../../components/common/SeoHead';
+import {
+  AdminGovernancePanel,
+  AdminMediaPanel,
+  AdminSingletonEditor,
+} from './AdminMediaAndSettings';
+import { ImageUploadField } from '../../components/admin/ImageUploadField';
+
+type AdminTab =
+  | 'overview'
+  | 'publications'
+  | 'people'
+  | 'pillars'
+  | 'methods'
+  | 'projects'
+  | 'announcements'
+  | 'media'
+  | 'homepage'
+  | 'settings'
+  | 'contact'
+  | 'governance';
+
+const NAV_ITEMS: Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+  { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard },
+  { id: 'publications', label: 'Publications', icon: BookOpen },
+  { id: 'people', label: 'People & Team', icon: Users },
+  { id: 'pillars', label: 'Research Pillars', icon: FlaskConical },
+  { id: 'methods', label: 'Methodologies', icon: Cpu },
+  { id: 'projects', label: 'Projects & Grants', icon: Sparkles },
+  { id: 'announcements', label: 'Announcements & News', icon: Bell },
+  { id: 'media', label: 'Media Library (R2)', icon: ImageIcon },
+  { id: 'homepage', label: 'Homepage Manager', icon: Home },
+  { id: 'settings', label: 'Website Settings & SEO', icon: Settings },
+  { id: 'contact', label: 'Contact & Opportunities', icon: Mail },
+  { id: 'governance', label: 'Backups, Users & Logs', icon: Shield },
+];
+
+export const AdminPortalPage: React.FC = () => {
+  const navigate = useNavigate();
+  const [user, setUser] = useState<AdminUser | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [navSearch, setNavSearch] = useState('');
+  const [toast, setToast] = useState<string | null>(null);
+  const [dashboard, setDashboard] = useState<DashboardPayload | null>(null);
+
+  const notify = useCallback((msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast(null), 4000);
+  }, []);
+
+  useEffect(() => {
+    fetchAdminMe()
+      .then((res) => {
+        setUser(res.user);
+        setCheckingAuth(false);
+      })
+      .catch(() => {
+        navigate('/admin/login', { replace: true });
+      });
+  }, [navigate]);
+
+  useEffect(() => {
+    if (!user || activeTab !== 'overview') return;
+    fetchAdminDashboard()
+      .then(setDashboard)
+      .catch(() => {});
+  }, [user, activeTab]);
+
+  const filteredNav = useMemo(() => {
+    const q = navSearch.trim().toLowerCase();
+    return q ? NAV_ITEMS.filter((i) => i.label.toLowerCase().includes(q)) : NAV_ITEMS;
+  }, [navSearch]);
+
+  const handleLogout = async () => {
+    await logoutAdmin();
+    navigate('/admin/login', { replace: true });
+  };
+
+  if (checkingAuth || !user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-page)] font-mono text-xs text-[var(--text-muted)]">
+        Verifying laboratory session…
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[var(--bg-page)] text-[var(--text-primary)]">
+      <SeoHead
+        title="Admin CMS Portal | Molecular Modelling & Simulations Lab"
+        description="CMS Dashboard for Molecular Modelling & Simulations Lab"
+        canonicalPath="/admin"
+      />
+
+      {/* Dark Navy Academic Sidebar */}
+      <aside className="w-full lg:w-72 shrink-0 bg-[#082f49] text-sky-50 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/10">
+        <div className="p-5 space-y-5">
+          <div>
+            <span className="font-mono text-[10px] uppercase tracking-widest text-sky-300">
+              MMS Lab · Cloudflare CMS
+            </span>
+            <h1 className="font-display text-lg font-bold text-white mt-0.5">
+              Admin Workspace
+            </h1>
+            <p className="font-mono text-[11px] text-sky-200/80 mt-1 truncate">
+              {user.name} · <span className="text-sky-300 font-semibold">{user.role}</span>
+            </p>
+          </div>
+
+          <div className="relative">
+            <Search className="h-3.5 w-3.5 text-sky-300/70 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={navSearch}
+              onChange={(e) => setNavSearch(e.target.value)}
+              placeholder="Search modules..."
+              aria-label="Search admin navigation"
+              className="w-full rounded-xl bg-white/10 border border-white/15 pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-sky-200/60 focus:outline-none focus:border-sky-300"
+            />
+          </div>
+
+          <nav aria-label="Admin Modules" className="space-y-1">
+            {filteredNav.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors text-left ${
+                    isActive
+                      ? 'bg-sky-500/25 text-white border border-sky-300/40'
+                      : 'text-sky-100/80 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="p-5 border-t border-white/10 space-y-2">
+          <Link
+            to="/"
+            className="w-full flex items-center justify-between rounded-xl border border-white/15 px-3 py-2 text-xs text-sky-100 hover:bg-white/10"
+          >
+            <span>View Public Website</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full flex items-center justify-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-red-500/30"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <main className="flex-1 p-5 sm:p-8 max-w-6xl w-full mx-auto space-y-6">
+        {toast && (
+          <div
+            role="status"
+            className="rounded-xl border border-[var(--brand-tertiary)]/40 bg-[var(--bg-surface)] px-4 py-3 text-xs font-medium text-[var(--text-primary)] shadow-sm flex items-center gap-2"
+          >
+            <CheckCircle2 className="h-4 w-4 text-[var(--brand-tertiary)]" />
+            <span>{toast}</span>
+          </div>
+        )}
+
+        {activeTab === 'overview' && (
+          <div className="space-y-6">
+            <div>
+              <h2 className="font-display text-2xl font-bold text-[var(--text-primary)]">
+                Laboratory Overview
+              </h2>
+              <p className="text-sm text-[var(--text-muted)]">
+                Live statistics from Cloudflare D1 and quick publishing actions.
+              </p>
+            </div>
+
+            {dashboard && (
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                {[
+                  { label: 'Publications', value: dashboard.stats.totalPublications },
+                  { label: 'Team Members', value: dashboard.stats.totalTeamMembers },
+                  { label: 'Projects', value: dashboard.stats.totalProjects },
+                  { label: 'Pillars', value: dashboard.stats.totalPillars },
+                  { label: 'Published News', value: dashboard.stats.publishedAnnouncements },
+                  { label: 'Drafts', value: dashboard.stats.draftContent },
+                ].map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4"
+                  >
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                      {stat.label}
+                    </span>
+                    <div className="font-display text-2xl font-bold text-[var(--brand-primary)] mt-1">
+                      {stat.value}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-3">
+              <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+                Quick Actions
+              </h3>
+              <div className="flex flex-wrap gap-2.5">
+                {(
+                  [
+                    { label: 'Add Publication', tab: 'publications' },
+                    { label: 'Add Team Member', tab: 'people' },
+                    { label: 'Add Project', tab: 'projects' },
+                    { label: 'Create Announcement', tab: 'announcements' },
+                    { label: 'Upload Media', tab: 'media' },
+                    { label: 'Edit Homepage', tab: 'homepage' },
+                  ] as const
+                ).map((qa) => (
+                  <button
+                    key={qa.label}
+                    type="button"
+                    onClick={() => setActiveTab(qa.tab)}
+                    className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3.5 py-2 text-xs font-semibold text-[var(--brand-primary)] hover:border-[var(--brand-secondary)]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>{qa.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {dashboard && (
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-3">
+                <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+                  Recent Administrative Activity
+                </h3>
+                <div className="space-y-1.5 font-mono text-xs">
+                  {dashboard.recentActivity.map((act) => (
+                    <div
+                      key={act.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)]/60 px-3 py-2"
+                    >
+                      <span>
+                        <strong>{act.action}</strong> · {act.entity_type || 'system'}{' '}
+                        {act.entity_id || ''}
+                      </span>
+                      <span className="text-[var(--text-muted)]">
+                        {act.actor_email} · {act.created_at}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {(activeTab === 'publications' ||
+          activeTab === 'people' ||
+          activeTab === 'pillars' ||
+          activeTab === 'methods' ||
+          activeTab === 'projects' ||
+          activeTab === 'announcements') && (
+          <EntityManager key={activeTab} entity={activeTab} user={user} onNotify={notify} />
+        )}
+
+        {activeTab === 'media' && <AdminMediaPanel onNotify={notify} />}
+        {activeTab === 'homepage' && <AdminSingletonEditor target="homepage" onNotify={notify} />}
+        {activeTab === 'settings' && <AdminSingletonEditor target="settings" onNotify={notify} />}
+        {activeTab === 'contact' && <AdminSingletonEditor target="contact" onNotify={notify} />}
+        {activeTab === 'governance' && <AdminGovernancePanel user={user} onNotify={notify} />}
+      </main>
+    </div>
+  );
+};
+
+const EntityManager: React.FC<{
+  entity: 'publications' | 'people' | 'pillars' | 'methods' | 'projects' | 'announcements';
+  user: AdminUser;
+  onNotify: (msg: string) => void;
+}> = ({ entity, user, onNotify }) => {
+  const [items, setItems] = useState<Array<Record<string, unknown>>>([]);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft' | 'archived'>('all');
+  const [editing, setEditing] = useState<Record<string, unknown> | null>(null);
+  const [revisions, setRevisions] = useState<Array<Record<string, unknown>> | null>(null);
+
+  const load = useCallback(async () => {
+    const res = await listAdminEntity(entity);
+    setItems(res.items);
+  }, [entity]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return items.filter((item) => {
+      if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+      if (q) {
+        return JSON.stringify(item).toLowerCase().includes(q);
+      }
+      return true;
+    });
+  }, [items, search, statusFilter]);
+
+  const getTitle = (item: Record<string, unknown>) =>
+    String(item.title || item.full_name || item.name || item.id);
+
+  const handleSave = async (e: React.FormEvent, targetStatus: 'draft' | 'published') => {
+    e.preventDefault();
+    if (!editing) return;
+    try {
+      const id = editing.id ? String(editing.id) : null;
+      await upsertAdminEntity(entity, id, { ...editing, status: targetStatus });
+      setEditing(null);
+      await load();
+      onNotify(`Saved ${entity} record as ${targetStatus}.`);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Save failed.');
+    }
+  };
+
+  const handleWorkflow = async (id: string, action: 'publish' | 'unpublish' | 'archive' | 'restore') => {
+    try {
+      await triggerWorkflowAction(entity, id, action);
+      await load();
+      onNotify(`Action "${action}" completed.`);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Action failed.');
+    }
+  };
+
+  const handleCsvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const lines = text.split(/\r?\n/).filter(Boolean);
+    const parsed = lines.slice(1).map((line) => {
+      const cols = line.split(',').map((c) => c.replace(/^"|"$/g, '').trim());
+      return {
+        title: cols[0] || '',
+        authors: (cols[1] || '').split(';').map((a) => a.trim()).filter(Boolean),
+        journal: cols[2] || '',
+        year: cols[3] ? Number(cols[3]) : undefined,
+        doi_url: cols[4] || '',
+        scholar_url: cols[5] || '',
+        category: cols[6] || 'biophysics',
+      };
+    });
+    try {
+      const res = await importPublicationsCsv(parsed);
+      await load();
+      onNotify(`CSV Import: ${res.imported} imported, ${res.skipped} skipped.`);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'CSV import failed.');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const openRevisions = async (id: string) => {
+    const tableMap: Record<string, string> = {
+      pillars: 'research_pillars',
+      methods: 'computational_methods',
+    };
+    const res = await fetchRevisions(tableMap[entity] || entity, id);
+    setRevisions(res.items);
+  };
+
+  const createEmptyTemplate = (): Record<string, unknown> => {
+    if (entity === 'publications') {
+      return {
+        title: '',
+        authors_json: '["M. Saharay"]',
+        journal: '',
+        year: new Date().getFullYear(),
+        doi_url: '',
+        scholar_url: '',
+        publication_type: 'Journal Article',
+        category: 'biophysics',
+        citations: 0,
+      };
+    }
+    if (entity === 'people') {
+      return {
+        category: 'PHD',
+        full_name: '',
+        role_title: 'Ph.D. Scholar',
+        research_topic: '',
+        short_bio: '',
+        email: '',
+        photo_url: '',
+        display_order: items.length + 1,
+      };
+    }
+    if (entity === 'projects') {
+      return {
+        title: '',
+        pi_name: 'Dr. Moumita Saharay',
+        agency_short: '',
+        agency_full: '',
+        amount: '',
+        duration: '',
+        project_status: 'Active',
+        description: '',
+        display_order: items.length + 1,
+      };
+    }
+    return {
+      title: '',
+      summary: '',
+      category: 'General Laboratory News',
+      date_label: String(new Date().getFullYear()),
+      external_url: '',
+      internal_route: '',
+    };
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-2xl font-bold capitalize text-[var(--text-primary)]">
+          Manage {entity}
+        </h2>
+        <div className="flex flex-wrap items-center gap-2">
+          {entity === 'publications' && (
+            <label className="tactile-btn cursor-pointer inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold">
+              <Upload className="h-3.5 w-3.5" />
+              <span>Import CSV</span>
+              <input type="file" accept=".csv" onChange={handleCsvUpload} className="sr-only" />
+            </label>
+          )}
+          <button
+            type="button"
+            onClick={() => setEditing(createEmptyTemplate())}
+            className="tactile-btn inline-flex items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--bg-surface)]"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add New</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Filter Toolbar */}
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={`Search ${entity}...`}
+          className="flex-1 min-w-[220px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm"
+        />
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+          className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs"
+        >
+          <option value="all">All Statuses ({items.length})</option>
+          <option value="published">Published</option>
+          <option value="draft">Drafts</option>
+          <option value="archived">Archived</option>
+        </select>
+      </div>
+
+      {/* Editor Modal / Drawer */}
+      {editing && (
+        <form
+          onSubmit={(e) => handleSave(e, 'draft')}
+          className="rounded-2xl border-2 border-[var(--brand-secondary)] bg-[var(--bg-surface)] p-6 space-y-4"
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-lg font-bold">
+              {editing.id ? 'Edit Record' : 'Create New Record'}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setEditing(null)}
+              className="font-mono text-xs text-[var(--text-muted)] hover:underline"
+            >
+              Cancel
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {Object.keys(editing)
+              .filter((k) => !['id', 'created_at', 'updated_at', 'updated_by', 'published_at'].includes(k))
+              .map((key) => {
+                const val = editing[key];
+                const isUploadField =
+                  key === 'photo_url' ||
+                  key === 'image_url' ||
+                  key === 'featured_image_url' ||
+                  key === 'document_url' ||
+                  key === 'pdf_url';
+                if (isUploadField) {
+                  return (
+                    <div key={key} className="md:col-span-2">
+                      <ImageUploadField
+                        label={key.replace(/_/g, ' ')}
+                        value={String(val ?? '')}
+                        folder={entity}
+                        onChange={(nextUrl) => setEditing({ ...editing, [key]: nextUrl })}
+                        onNotify={onNotify}
+                      />
+                    </div>
+                  );
+                }
+                const isLong = key.includes('json') || key.includes('description') || key.includes('summary') || key.includes('background');
+                return (
+                  <div key={key} className={isLong ? 'md:col-span-2' : ''}>
+                    <label className="block font-mono text-[10.5px] uppercase text-[var(--text-muted)] mb-1">
+                      {key.replace(/_/g, ' ')}
+                    </label>
+                    {isLong ? (
+                      <textarea
+                        rows={3}
+                        value={typeof val === 'string' ? val : JSON.stringify(val ?? '')}
+                        onChange={(e) => setEditing({ ...editing, [key]: e.target.value })}
+                        className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-xs font-mono"
+                      />
+                    ) : (
+                      <input
+                        type="text"
+                        value={String(val ?? '')}
+                        onChange={(e) => setEditing({ ...editing, [key]: e.target.value })}
+                        className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm"
+                      />
+                    )}
+                  </div>
+                );
+              })}
+          </div>
+
+          <div className="flex flex-wrap gap-3 pt-2">
+            <button
+              type="submit"
+              className="tactile-btn rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 py-2 text-xs font-semibold"
+            >
+              Save as Draft
+            </button>
+            {user.role === 'ADMIN' && (
+              <button
+                type="button"
+                onClick={(e) => void handleSave(e, 'published')}
+                className="tactile-btn rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--bg-surface)]"
+              >
+                Save &amp; Publish
+              </button>
+            )}
+          </div>
+        </form>
+      )}
+
+      {/* Revisions Modal */}
+      {revisions && (
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-base font-bold">Revision History</h3>
+            <button
+              type="button"
+              onClick={() => setRevisions(null)}
+              className="font-mono text-xs text-[var(--text-muted)]"
+            >
+              Close
+            </button>
+          </div>
+          {revisions.length === 0 ? (
+            <p className="text-xs text-[var(--text-muted)]">No previous revisions recorded yet.</p>
+          ) : (
+            <div className="space-y-2 max-h-60 overflow-y-auto">
+              {revisions.map((rev) => (
+                <div
+                  key={String(rev.id)}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs"
+                >
+                  <div>
+                    <span className="font-mono font-semibold">v{String(rev.version_number)}</span> ·{' '}
+                    {String(rev.change_summary || 'Snapshot')} ·{' '}
+                    <span className="text-[var(--text-muted)]">{String(rev.updated_by)}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const snap = JSON.parse(String(rev.snapshot_json)) as Record<string, unknown>;
+                      setEditing(snap);
+                      setRevisions(null);
+                      onNotify(`Loaded v${String(rev.version_number)} into editor. Review and save to restore.`);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 font-mono text-[11px]"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    <span>Load Snapshot</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* List */}
+      <div className="space-y-2.5">
+        {filtered.map((item) => {
+          const id = String(item.id);
+          const status = String(item.status || 'published');
+          return (
+            <div
+              key={id}
+              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="space-y-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                      status === 'published'
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        : status === 'draft'
+                          ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                          : 'bg-slate-500/15 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {status}
+                  </span>
+                  <span className="font-mono text-[11px] text-[var(--text-muted)] truncate">
+                    {id}
+                  </span>
+                </div>
+                <p className="font-display text-sm font-bold text-[var(--text-primary)] truncate">
+                  {getTitle(item)}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setEditing(item)}
+                  className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--brand-secondary)]"
+                >
+                  <FileText className="h-3 w-3 inline mr-1" />
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void openRevisions(id)}
+                  className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 font-mono text-[11px]"
+                >
+                  <History className="h-3 w-3 inline mr-1" />
+                  Revisions
+                </button>
+                {user.role === 'ADMIN' && status !== 'published' && (
+                  <button
+                    type="button"
+                    onClick={() => void handleWorkflow(id, 'publish')}
+                    className="rounded-lg bg-[var(--brand-primary)] px-2.5 py-1 font-mono text-[11px] text-[var(--bg-surface)]"
+                  >
+                    Publish
+                  </button>
+                )}
+                {status === 'published' && (
+                  <button
+                    type="button"
+                    onClick={() => void handleWorkflow(id, 'unpublish')}
+                    className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 font-mono text-[11px]"
+                  >
+                    Unpublish
+                  </button>
+                )}
+                {user.role === 'ADMIN' && status !== 'archived' && (
+                  <button
+                    type="button"
+                    onClick={() => void handleWorkflow(id, 'archive')}
+                    className="rounded-lg border border-red-500/30 px-2.5 py-1 font-mono text-[11px] text-red-600"
+                  >
+                    <Archive className="h-3 w-3 inline mr-1" />
+                    Archive
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};

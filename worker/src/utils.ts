@@ -1,0 +1,136 @@
+import type { AuthUser, D1Database, Env } from './env';
+import { SECURITY_HEADERS } from './security';
+
+export function getCorsHeaders(request: Request, env: Env): Record<string, string> {
+  const origin = request.headers.get('Origin') || '';
+  const allowed = (env.ALLOWED_ORIGIN || 'http://localhost:5173')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const allowOrigin = allowed.includes(origin) ? origin : allowed[0] || '*';
+
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Credentials': 'true',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    Vary: 'Origin',
+  };
+}
+
+export function jsonResponse(
+  data: unknown,
+  status = 200,
+  extraHeaders: Record<string, string> = {}
+): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      ...SECURITY_HEADERS,
+      ...extraHeaders,
+    },
+  });
+}
+
+export function errorResponse(
+  message: string,
+  status = 400,
+  extraHeaders: Record<string, string> = {}
+): Response {
+  return jsonResponse({ error: message }, status, extraHeaders);
+}
+
+export function isValidDoiUrl(doiUrl: string): boolean {
+  if (!doiUrl.trim()) return true;
+  return /^https:\/\/doi\.org\/10\.\d{4,9}\/[-._;()/:A-Z0-9]+$/i.test(doiUrl.trim());
+}
+
+export function sanitizeFilename(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+}
+
+export const ALLOWED_MEDIA_MIMES: Record<string, string[]> = {
+  'image/jpeg': ['jpg', 'jpeg'],
+  'image/png': ['png'],
+  'image/webp': ['webp'],
+  'application/pdf': ['pdf'],
+};
+
+export function sanitizeSvg(svgContent: string): string | null {
+  const lower = svgContent.toLowerCase();
+  if (
+    lower.includes('<script') ||
+    lower.includes('javascript:') ||
+    /\son[a-z]+\s*=/.test(lower) ||
+    lower.includes('<foreignobject')
+  ) {
+    return null;
+  }
+  return svgContent;
+}
+
+export async function recordRevision(
+  db: D1Database,
+  entityType: string,
+  entityId: string,
+  snapshot: unknown,
+  updatedBy: string,
+  changeSummary?: string
+): Promise<void> {
+  const latest = await db
+    .prepare(
+      'SELECT MAX(version_number) as max_ver FROM content_revisions WHERE entity_type = ? AND entity_id = ?'
+    )
+    .bind(entityType, entityId)
+    .first<{ max_ver: number | null }>();
+
+  const nextVersion = (latest?.max_ver ?? 0) + 1;
+  const revId = crypto.randomUUID();
+
+  await db
+    .prepare(
+      `INSERT INTO content_revisions (id, entity_type, entity_id, version_number, snapshot_json, change_summary, updated_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(
+      revId,
+      entityType,
+      entityId,
+      nextVersion,
+      JSON.stringify(snapshot),
+      changeSummary || null,
+      updatedBy
+    )
+    .run();
+}
+
+export async function recordAudit(
+  db: D1Database,
+  actor: Pick<AuthUser, 'email' | 'role'>,
+  action: string,
+  entityType?: string,
+  entityId?: string,
+  details?: Record<string, unknown>
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO audit_logs (id, actor_email, actor_role, action, entity_type, entity_id, details_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(
+      crypto.randomUUID(),
+      actor.email,
+      actor.role,
+      action,
+      entityType || null,
+      entityId || null,
+      details ? JSON.stringify(details) : null
+    )
+    .run();
+}

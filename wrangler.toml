@@ -1,0 +1,20 @@
+name = "mms-lab-cms-worker"
+main = "worker/src/index.ts"
+compatibility_date = "2024-11-01"
+
+[vars]
+ENVIRONMENT = "production"
+# Comma-separated bootstrap allowlist of authorized Google emails (in addition to admin_users table)
+ADMIN_ALLOWLIST_EMAILS = "moumitasaharay@uohyd.ac.in"
+# Set ALLOWED_ORIGIN to your Cloudflare Pages URL (e.g. https://mms-lab-uoh.pages.dev)
+ALLOWED_ORIGIN = "http://localhost:5173"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mms-lab-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "mms-lab-media"
