@@ -23,6 +23,10 @@ export const ResearchPage: React.FC<ResearchPageProps> = ({
 
   const handleInspect3D = (model: MoleculeType) => {
     onSelectModel(model);
+    const stageEl = document.getElementById('research-3d-stage');
+    if (stageEl) {
+      stageEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   return (
@@ -54,19 +58,19 @@ export const ResearchPage: React.FC<ResearchPageProps> = ({
             <div className="lg:col-span-5 space-y-5">
               <div className="inline-flex items-center gap-2 font-mono text-xs text-[var(--brand-secondary)]">
                 <Layers className="h-4 w-4" strokeWidth={1.75} />
-                <span>ILLUSTRATIVE 3D MOLECULAR SYSTEMS</span>
+                <span>RCSB PDB CRYSTAL STRUCTURES</span>
               </div>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
                 Explore Target Molecular Systems
               </h2>
               <p className="text-sm sm:text-base text-[var(--text-muted)] leading-relaxed">
-                Switch between illustrative 3D scientific models representing our three primary
-                research systems: silk fibroin–riboflavin hydrogels, cellulase–nanomaterial
-                interactions, and calcium carbonate biomineralization.
+                Inspect real X-ray crystal structures fetched live from the RCSB Protein Data Bank
+                representing our three core research themes: Spider Silk MaSp1 (3LR2), Cellulase
+                CelS–Substrate Complex (1L2A), and Ovocleidin-17 Biomineralization Protein (1GZ2).
               </p>
               <p className="font-mono text-[11px] text-[var(--text-muted)] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-band)]/50 px-3 py-2">
-                Disclaimer: These interactive 3D visualizations are conceptual illustrative models,
-                not experimentally validated structures or actual simulation trajectories.
+                Source: Experimental X-ray coordinates retrieved from RCSB PDB (files.rcsb.org) and
+                rendered interactively with 3Dmol.js.
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link

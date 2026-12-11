@@ -33,9 +33,9 @@ export const Navbar: React.FC = () => {
       className="sticky top-0 z-40 w-full border-b border-[var(--border-subtle)] backdrop-blur-md transition-colors duration-200"
       style={{ backgroundColor: 'var(--bg-header)' }}
     >
-      <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Left: Borderless Institutional & Lab Lockup */}
-        <LabLogo variant="navbar" showText onLabClick={() => setMobileOpen(false)} />
+        <LabLogo variant="navbar" showText className="min-w-0" onLabClick={() => setMobileOpen(false)} />
 
         {/* Center: Desktop Multi-Page Navigation */}
         <nav aria-label="Primary Navigation" className="hidden lg:flex items-center gap-0.5 xl:gap-1">
@@ -45,10 +45,10 @@ export const Navbar: React.FC = () => {
               to={item.to}
               end={item.to === '/'}
               className={({ isActive }) =>
-                `relative px-2.5 xl:px-3.5 py-2 text-[13px] xl:text-sm font-medium rounded-lg whitespace-nowrap transition-colors duration-150 ${
+                `relative px-2.5 xl:px-3.5 py-2 text-[13px] xl:text-sm font-medium rounded-lg whitespace-nowrap transition-all duration-200 ${
                   isActive
                     ? 'text-[var(--brand-primary)] font-semibold'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-band)]/50'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-band)]/60 hover:-translate-y-[1px]'
                 }`
               }
             >

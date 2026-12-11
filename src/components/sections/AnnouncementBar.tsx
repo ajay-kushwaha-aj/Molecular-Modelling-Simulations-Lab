@@ -3,9 +3,19 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Bell, X } from 'lucide-react';
 import { useCmsData } from '../../context/CmsDataContext';
 
+const DISMISSED_NOTICE_KEY = 'mms_lab_dismissed_notice_id';
+
 export const AnnouncementBar: React.FC = () => {
   const { announcements } = useCmsData();
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissedId, setDismissedId] = useState<string | null>(() => {
+    try {
+      return typeof window !== 'undefined'
+        ? sessionStorage.getItem(DISMISSED_NOTICE_KEY)
+        : null;
+    } catch {
+      return null;
+    }
+  });
   const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
@@ -17,9 +27,25 @@ export const AnnouncementBar: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [modalOpen]);
 
-  if (dismissed || announcements.length === 0) return null;
+  if (announcements.length === 0) return null;
 
-  const latest = announcements[0];
+  const activeNotice = announcements[0];
+  const currentNoticeKey = activeNotice?.id || activeNotice?.title || 'dismissed';
+
+  if (dismissedId === currentNoticeKey || dismissedId === 'all') {
+    return null;
+  }
+
+  const handleDismiss = () => {
+    try {
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem(DISMISSED_NOTICE_KEY, currentNoticeKey);
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
+    setDismissedId(currentNoticeKey);
+  };
 
   return (
     <>
@@ -32,15 +58,15 @@ export const AnnouncementBar: React.FC = () => {
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="inline-flex items-center gap-1 shrink-0 rounded-full bg-[var(--brand-primary)] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--bg-surface)]">
               <Bell className="h-3 w-3" />
-              <span>{latest.tag}</span>
+              <span>{activeNotice.tag}</span>
             </span>
-            <p className="truncate font-medium text-[var(--text-primary)]">{latest.title}</p>
+            <p className="truncate font-medium text-[var(--text-primary)]">{activeNotice.title}</p>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            {latest.externalUrl ? (
+            {activeNotice.externalUrl ? (
               <a
-                href={latest.externalUrl}
+                href={activeNotice.externalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hidden sm:inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[var(--brand-secondary)] hover:underline"
@@ -48,9 +74,9 @@ export const AnnouncementBar: React.FC = () => {
                 <span>Read</span>
                 <ArrowUpRight className="h-3 w-3" />
               </a>
-            ) : latest.to ? (
+            ) : activeNotice.to ? (
               <Link
-                to={latest.to}
+                to={activeNotice.to}
                 className="hidden sm:inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[var(--brand-secondary)] hover:underline"
               >
                 <span>Details</span>
@@ -68,8 +94,9 @@ export const AnnouncementBar: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => setDismissed(true)}
-              aria-label="Dismiss announcement bar"
+              onClick={handleDismiss}
+              aria-label="Dismiss announcement"
+              title="Dismiss for this session"
               className="rounded-md p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             >
               <X className="h-3.5 w-3.5" />
@@ -91,7 +118,10 @@ export const AnnouncementBar: React.FC = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
-              <h2 id="all-notices-heading" className="font-display text-xl font-bold text-[var(--text-primary)]">
+              <h2
+                id="all-notices-heading"
+                className="font-display text-xl font-bold text-[var(--text-primary)]"
+              >
                 Laboratory Announcements &amp; Updates
               </h2>
               <button

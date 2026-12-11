@@ -40,6 +40,7 @@ const METRIC_ICONS = [BookOpen, Award, FlaskConical, Landmark];
 export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }) => {
   const {
     labIdentity: LAB_IDENTITY,
+    scholarMetrics: SCHOLAR_METRICS,
     heroMetrics: HERO_METRICS,
     announcements: LAB_NOTIFICATIONS,
     researchPillars: RESEARCH_PILLARS,
@@ -93,23 +94,23 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
         ]}
       />
       {/* 1. Flagship Hero + 3D Molecular Stage */}
-      <section className="relative overflow-hidden min-h-[calc(100svh-68px)] flex flex-col justify-center py-4 sm:py-6 lg:py-5 xl:py-8">
-        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 xl:gap-10 items-center">
+      <section className="relative overflow-x-clip">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 lg:pt-12 lg:pb-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 xl:gap-14 items-center">
             <motion.div
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-6 space-y-4 xl:space-y-5"
+              className="lg:col-span-6 flex flex-col justify-center space-y-6"
             >
-              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 w-fit">
                 <span className="h-2 w-2 rounded-full bg-[var(--brand-secondary)]" />
-                <span className="font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--brand-primary)]">
+                <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-[var(--brand-primary)]">
                   DEPT. OF SYSTEMS &amp; COMPUTATIONAL BIOLOGY · UoH
                 </span>
               </div>
 
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] xl:text-[52px] font-bold tracking-[-0.025em] leading-[1.06] text-[var(--text-primary)]">
+              <h1 className="font-display text-4xl sm:text-5xl xl:text-[3.5rem] font-bold leading-[1.08] tracking-[-0.025em] text-[var(--text-primary)]">
                 Molecular Modelling &amp;{' '}
                 <span className="font-serif italic font-medium text-[var(--brand-secondary)]">
                   Simulations
@@ -117,31 +118,31 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
                 Lab
               </h1>
 
-              <p className="text-sm sm:text-base xl:text-[17px] text-[var(--text-muted)] leading-relaxed max-w-xl">
-                Led by{' '}
-                <strong className="font-semibold text-[var(--text-primary)]">
-                  {LAB_IDENTITY.piName}
-                </strong>{' '}
-                at the {LAB_IDENTITY.institution}, we use multiscale computational physics to design
-                spider silk smart hydrogels, engineer enzyme–nanomaterial bioenergy catalysts, and
-                decode natural biomineralization.
+              <p className="text-base sm:text-[17px] text-[#334E68] dark:text-[#A3C2DC] leading-[1.72] max-w-[540px]">
+                We use computational approaches to understand silk-based smart materials, explore
+                enzyme-driven conversion of plant biomass into biofuels, and investigate
+                biomineralization in living systems.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-4 pt-2">
                 <Link
                   to="/research"
-                  className="tactile-btn inline-flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-2.5 xl:py-3 text-sm font-semibold text-[var(--bg-surface)] hover:bg-[var(--brand-secondary)] hover:text-white"
+                  className="inline-flex items-center gap-2.5 rounded-xl bg-[#0C4A6E] dark:bg-[#38BDF8] px-7 py-3.5 text-[15px] font-semibold text-white dark:text-[#06131F] shadow-md shadow-[#0C4A6E]/20 hover:bg-[#083854] dark:hover:bg-[#7DD3FC] hover:-translate-y-0.5 transition-all"
                 >
                   <span>Explore Research</span>
-                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+                  <ArrowRight className="h-4 w-4" strokeWidth={2} />
                 </Link>
 
                 <Link
                   to="/publications"
-                  className="tactile-btn inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-2.5 xl:py-3 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--brand-secondary)] hover:text-[var(--brand-secondary)]"
+                  className="inline-flex items-center gap-2 rounded-xl bg-white dark:bg-[#0C2134] border border-[#0C4A6E]/25 dark:border-[#38BDF8]/30 px-7 py-3.5 text-[15px] font-semibold text-[#0A2540] dark:text-[#F0F9FF] hover:border-[#0284C7] hover:text-[#0284C7] hover:-translate-y-0.5 transition-all"
                 >
                   <span>Selected Publications</span>
                 </Link>
+              </div>
+
+              <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-[var(--text-muted)]">
+                <span>PI: {LAB_IDENTITY.piName} · {LAB_IDENTITY.school} · UoH</span>
               </div>
             </motion.div>
 
@@ -155,49 +156,26 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
             </motion.div>
           </div>
 
-          {/* Key Metrics Strip (Bold Iconic Academic Strip) */}
-          <div className="mt-5 lg:mt-6 xl:mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {/* Unified Compact Horizontal KPI Strip */}
+          <div className="mt-10 lg:mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4">
             {HERO_METRICS.map((metric, idx) => {
               const Icon = METRIC_ICONS[idx % METRIC_ICONS.length];
-              const isAccented = idx % 2 === 1;
               return (
                 <div
                   key={metric.label}
-                  className={`scientific-card group rounded-2xl p-3.5 sm:p-4 xl:p-5 flex flex-col items-center text-center justify-between gap-1.5 xl:gap-2 ${
-                    isAccented
-                      ? 'bg-[var(--brand-primary)] text-[var(--bg-surface)] border-[var(--brand-primary)]'
-                      : ''
-                  }`}
+                  className="bg-white dark:bg-[#0C2134] border border-[#C2E1F7] dark:border-[#183650] rounded-xl px-5 py-4 shadow-sm hover:border-[#0284C7] hover:-translate-y-0.5 transition-all flex items-center gap-3.5 text-left"
                 >
-                  <span
-                    className={`font-mono text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] ${
-                      isAccented ? 'text-[var(--bg-surface)]/80' : 'text-[var(--text-muted)]'
-                    }`}
-                  >
-                    {metric.label}
-                  </span>
-
-                  <div
-                    className={`my-0.5 transition-transform duration-200 group-hover:scale-110 ${
-                      isAccented ? 'text-[var(--bg-surface)]' : 'text-[var(--brand-primary)]'
-                    }`}
-                  >
-                    <Icon className="h-6 w-6 sm:h-7 sm:w-7 xl:h-8 xl:w-8" strokeWidth={2} />
+                  <div className="w-10 h-10 rounded-lg bg-[#E8F6FF] dark:bg-[#102A43] text-[#0C4A6E] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
+                    <Icon className="h-[18px] w-[18px]" strokeWidth={1.9} />
                   </div>
-
-                  <div>
-                    <div
-                      className={`font-display text-lg sm:text-xl xl:text-2xl font-bold tracking-tight ${
-                        isAccented ? 'text-[var(--bg-surface)]' : 'text-[var(--text-primary)]'
-                      }`}
-                    >
+                  <div className="min-w-0">
+                    <span className="block text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] truncate">
+                      {metric.label}
+                    </span>
+                    <div className="text-lg sm:text-xl font-bold font-display text-[var(--text-primary)] leading-tight mt-0.5 truncate">
                       {metric.value}
                     </div>
-                    <span
-                      className={`mt-0.5 block text-[11px] sm:text-xs ${
-                        isAccented ? 'text-[var(--bg-surface)]/80' : 'text-[var(--text-muted)]'
-                      }`}
-                    >
+                    <span className="block text-[11px] text-[var(--text-muted)] truncate mt-0.5">
                       {metric.detail}
                     </span>
                   </div>
@@ -205,11 +183,84 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
               );
             })}
           </div>
+
+          <div className="mt-3 flex items-center justify-end">
+            <span className="font-mono text-[11px] text-[var(--text-muted)]">
+              Verified {SCHOLAR_METRICS.sourceName} &amp; Lab Records · Last updated:{' '}
+              {SCHOLAR_METRICS.lastUpdated}
+            </span>
+          </div>
         </div>
       </section>
 
-      {/* 2. Lab Notifications & Announcements */}
-      <section className="py-16 lg:py-20 border-t border-[var(--border-subtle)] bg-[var(--bg-band)]/45">
+      {/* 2. Research Focus Preview (Moved directly below Statistics Cards) */}
+      <section className="py-16 lg:py-20 border-t border-[var(--border-subtle)] bg-[var(--bg-band)]/35">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <div className="max-w-2xl">
+              <span className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[var(--brand-secondary)]">
+                Research Domains
+              </span>
+              <h2 className="mt-2 font-display text-3xl sm:text-4xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">
+                Three Core Computational Pillars
+              </h2>
+            </div>
+            <Link
+              to="/research"
+              className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-secondary)]"
+            >
+              <span>All Pillars &amp; 5 Methods</span>
+              <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {RESEARCH_PILLARS.map((pillar) => (
+              <article
+                key={pillar.id}
+                className="scientific-card group rounded-2xl p-6 sm:p-7 flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-5">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-page)] text-[var(--brand-primary)] transition-transform duration-200 group-hover:scale-105">
+                      {PILLAR_ICONS[pillar.id]}
+                    </div>
+                    <span className="font-mono text-xs text-[var(--text-muted)]">
+                      {pillar.number}
+                    </span>
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
+                    {pillar.title}
+                  </h3>
+                  <p className="mt-2.5 text-sm text-[var(--text-muted)] leading-relaxed">
+                    {pillar.description}
+                  </p>
+                </div>
+
+                <div className="mt-6 pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => handlePreviewModel(pillar.id)}
+                    className="font-mono text-xs font-medium text-[var(--brand-secondary)] hover:underline"
+                  >
+                    Preview 3D ↑
+                  </button>
+                  <Link
+                    to="/research"
+                    className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--brand-secondary)]"
+                  >
+                    <span>Explore Pillar</span>
+                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Lab Notifications & Announcements */}
+      <section className="py-16 lg:py-20 border-t border-[var(--border-subtle)]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
@@ -300,73 +351,7 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
         </div>
       </section>
 
-      {/* 3. Research Focus Preview */}
-      <section className="py-20 lg:py-24 border-t border-[var(--border-subtle)]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
-            <div className="max-w-2xl">
-              <span className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[var(--brand-secondary)]">
-                Research Domains
-              </span>
-              <h2 className="mt-2 font-display text-3xl sm:text-4xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">
-                Three Core Computational Pillars
-              </h2>
-            </div>
-            <Link
-              to="/research"
-              className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-secondary)]"
-            >
-              <span>All Pillars &amp; 5 Methods</span>
-              <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {RESEARCH_PILLARS.map((pillar) => (
-              <article
-                key={pillar.id}
-                className="scientific-card group rounded-2xl p-6 sm:p-7 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-5">
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-page)] text-[var(--brand-primary)] transition-transform duration-200 group-hover:scale-105">
-                      {PILLAR_ICONS[pillar.id]}
-                    </div>
-                    <span className="font-mono text-xs text-[var(--text-muted)]">
-                      {pillar.number}
-                    </span>
-                  </div>
-                  <h3 className="font-display text-lg font-bold text-[var(--text-primary)]">
-                    {pillar.title}
-                  </h3>
-                  <p className="mt-2.5 text-sm text-[var(--text-muted)] leading-relaxed">
-                    {pillar.description}
-                  </p>
-                </div>
-
-                <div className="mt-6 pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between">
-                  <button
-                    type="button"
-                    onClick={() => handlePreviewModel(pillar.id)}
-                    className="font-mono text-xs font-medium text-[var(--brand-secondary)] hover:underline"
-                  >
-                    Preview 3D ↑
-                  </button>
-                  <Link
-                    to="/research"
-                    className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--brand-secondary)]"
-                  >
-                    <span>Details</span>
-                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Editorial Spotlight: Latest Publication & Active Grant */}
+      {/* 4. Editorial Spotlight: Latest Publication & Active Grant */}
       <section className="py-20 lg:py-24 border-t border-[var(--border-subtle)]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
