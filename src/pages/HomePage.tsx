@@ -40,7 +40,6 @@ const METRIC_ICONS = [BookOpen, Award, FlaskConical, Landmark];
 export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }) => {
   const {
     labIdentity: LAB_IDENTITY,
-    scholarMetrics: SCHOLAR_METRICS,
     heroMetrics: HERO_METRICS,
     announcements: LAB_NOTIFICATIONS,
     researchPillars: RESEARCH_PILLARS,
@@ -182,13 +181,6 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
                 </div>
               );
             })}
-          </div>
-
-          <div className="mt-3 flex items-center justify-end">
-            <span className="font-mono text-[11px] text-[var(--text-muted)]">
-              Verified {SCHOLAR_METRICS.sourceName} &amp; Lab Records · Last updated:{' '}
-              {SCHOLAR_METRICS.lastUpdated}
-            </span>
           </div>
         </div>
       </section>
