@@ -21,6 +21,7 @@ import {
 } from '../data/labData';
 import { useCmsData } from '../context/CmsDataContext';
 import { MolecularStage } from '../components/three/MolecularStage';
+import { RotatingHeroWord } from '../components/common/RotatingHeroWord';
 import { SeoHead } from '../components/common/SeoHead';
 import piPhoto from '../assets/pi-moumita-saharay.jpg';
 
@@ -111,9 +112,7 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
 
               <h1 className="font-display text-4xl sm:text-5xl xl:text-[3.5rem] font-bold leading-[1.08] tracking-[-0.025em] text-[var(--text-primary)]">
                 Molecular Modelling &amp;{' '}
-                <span className="font-serif italic font-medium text-[var(--brand-secondary)]">
-                  Simulations
-                </span>{' '}
+                <RotatingHeroWord />{' '}
                 Lab
               </h1>
 
