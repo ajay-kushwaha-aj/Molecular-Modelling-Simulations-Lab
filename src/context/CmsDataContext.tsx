@@ -232,6 +232,40 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
             .sort((a, b) => Number(b.isNew) - Number(a.isNew))
           : prev.announcements;
 
+        const PILLAR_LABELS: Record<string, string> = {
+          silk: 'Pillar 01: Smart Materials – Spider Silk Hydrogels',
+          cellulase: 'Pillar 02: Biofuel Production from Plant Biomass',
+          caco3: 'Pillar 03: Biomimetic Mineralization & CO₂ Capture',
+        };
+
+        const nextProjects: GrantProject[] =
+          projects && projects.length > 0
+            ? (projects as unknown as Array<Record<string, unknown>>).map((proj) => {
+                const pillarRaw = String(proj.pillarId || proj.related_pillar_id || 'silk');
+                const pillarId = (
+                  pillarRaw === 'cellulase' || pillarRaw === 'caco3' ? pillarRaw : 'silk'
+                ) as GrantProject['pillarId'];
+                const projStatus =
+                  String(proj.project_status || proj.status || 'Active').toLowerCase() ===
+                  'completed'
+                    ? 'Completed'
+                    : 'Active';
+                return {
+                  id: String(proj.id),
+                  title: String(proj.title || ''),
+                  role: String(proj.role || proj.pi_name || 'Principal Investigator (PI)'),
+                  amount: String(proj.amount || ''),
+                  sponsor: String(
+                    proj.sponsor || proj.agency || proj.agency_full || proj.agency_short || ''
+                  ),
+                  duration: String(proj.duration || ''),
+                  status: projStatus,
+                  pillarId,
+                  pillarLabel: String(proj.pillarLabel || PILLAR_LABELS[pillarId] || PILLAR_LABELS.silk),
+                };
+              })
+            : prev.projects;
+
         return {
           ...prev,
           source: 'cloudflare-d1',
@@ -244,7 +278,7 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
           publications: publications && publications.length > 0 ? publications : prev.publications,
           phdScholars: nextScholars,
           alumni: nextAlumni,
-          projects: projects && projects.length > 0 ? projects : prev.projects,
+          projects: nextProjects,
           announcements: nextAnnouncements,
           activities: activities && activities.length > 0 ? activities : prev.activities,
         };

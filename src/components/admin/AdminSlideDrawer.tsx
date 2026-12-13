@@ -36,7 +36,7 @@ export const AdminSlideDrawer: React.FC<AdminSlideDrawerProps> = ({
       onClick={onClose}
     >
       <div
-        className="admin-drawer-enter flex h-full w-full max-w-md flex-col border-l border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text)] shadow-2xl"
+        className="admin-drawer-enter flex h-full w-full max-w-lg flex-col border-l border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[var(--admin-border)] px-6">

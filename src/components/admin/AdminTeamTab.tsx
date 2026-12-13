@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Mail, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { DownloadCloud, Mail, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { deleteAdminEntity, resolveMediaUrl, upsertAdminEntity } from '../../lib/cmsApi';
 import { useCmsData } from '../../context/CmsDataContext';
+import { PHD_SCHOLARS, type Scholar } from '../../data/labData';
 import { AdminSlideDrawer } from './AdminSlideDrawer';
 import { AdminConfirmModal } from './AdminConfirmModal';
 import { AdminSwitch } from './AdminSwitch';
@@ -30,6 +31,7 @@ const ROLE_OPTIONS = [
   { category: 'MASTERS', title: 'M.Sc. / Project Fellow', label: 'M.Sc. / Project Fellow' },
   { category: 'ASSISTANT', title: 'Intern / Research Trainee', label: 'Intern' },
   { category: 'ASSOCIATE', title: 'Research Associate', label: 'Research Associate' },
+  { category: 'FACULTY', title: 'Independent Research Collaborator', label: 'Collaborator / Faculty' },
   { category: 'ALUMNI', title: 'Alumni', label: 'Alumni' },
   { category: 'PI', title: 'Principal Investigator', label: 'Principal Investigator' },
 ];
@@ -41,6 +43,109 @@ function getInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+/**
+ * Safely parses JSON arrays (including accidental double-encoded strings)
+ * or newline/comma-separated plain text into a clean string[].
+ */
+function parseFlexibleArray(raw: unknown, splitMode: 'lines' | 'comma' = 'lines'): string[] {
+  if (!raw) return [];
+  if (Array.isArray(raw)) {
+    return raw
+      .map((entry) => {
+        if (typeof entry === 'string') return entry.trim();
+        if (entry && typeof entry === 'object') {
+          const obj = entry as Record<string, unknown>;
+          return [obj.degree || obj.role, obj.institution, obj.year || obj.period]
+            .filter(Boolean)
+            .join(', ');
+        }
+        return String(entry ?? '').trim();
+      })
+      .filter(Boolean);
+  }
+  if (typeof raw === 'string') {
+    let current: unknown = raw.trim();
+    if (!current) return [];
+    // Unwrap up to 2 levels of JSON encoding if needed
+    for (let depth = 0; depth < 2; depth++) {
+      if (typeof current === 'string' && (current.startsWith('[') || current.startsWith('"'))) {
+        try {
+          current = JSON.parse(current);
+        } catch {
+          break;
+        }
+      }
+    }
+    if (Array.isArray(current)) {
+      return parseFlexibleArray(current, splitMode);
+    }
+    const text = String(current ?? '').trim();
+    if (!text) return [];
+    return text
+      .split(splitMode === 'comma' ? /,/ : /\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function arrayToText(raw: unknown, mode: 'lines' | 'comma'): string {
+  return parseFlexibleArray(raw, mode).join(mode === 'comma' ? ', ' : '\n');
+}
+
+function inferCategoryFromRole(role: string): string {
+  const r = role.toLowerCase();
+  if (r.includes('alumni')) return 'ALUMNI';
+  if (r.includes('postdoc')) return 'POSTDOC';
+  if (r.includes('m.sc') || r.includes('master')) return 'MASTERS';
+  if (r.includes('collaborator') || r.includes('faculty')) return 'FACULTY';
+  if (r.includes('intern') || r.includes('assistant')) return 'ASSISTANT';
+  if (r.includes('scientist') || r.includes('associate')) return 'ASSOCIATE';
+  return 'PHD';
+}
+
+function scholarToPayload(s: Scholar, displayOrder: number): Record<string, unknown> {
+  const linkedin = s.academicLinks?.find((l) => l.label.toLowerCase().includes('linkedin'))?.url || '';
+  const scholar = s.academicLinks?.find((l) => l.label.toLowerCase().includes('scholar'))?.url || '';
+  const orcid = s.academicLinks?.find((l) => l.label.toLowerCase().includes('orcid'))?.url || '';
+  const website =
+    s.academicLinks?.find(
+      (l) =>
+        !l.label.toLowerCase().includes('linkedin') &&
+        !l.label.toLowerCase().includes('scholar') &&
+        !l.label.toLowerCase().includes('orcid')
+    )?.url || '';
+
+  return {
+    id: s.id,
+    category: inferCategoryFromRole(s.role),
+    full_name: s.name,
+    role_title: s.role,
+    department: s.department || 'Department of Systems and Computational Biology',
+    institution: s.institution || 'University of Hyderabad',
+    research_topic: s.topic,
+    short_bio: s.shortBio || '',
+    detailed_bio_json: s.researchSummary ? s.researchSummary.split(/\n\n+/) : [],
+    education_json: (s.education || []).map((edu) =>
+      typeof edu === 'string'
+        ? edu
+        : [edu.degree, edu.institution, edu.year ? `(${edu.year})` : ''].filter(Boolean).join(', ')
+    ),
+    experience_json: [],
+    research_interests_json: s.researchInterests || [],
+    email: s.email || '',
+    office_room: s.officeRoom || '',
+    lab_room: s.labRoom || '',
+    orcid_url: orcid,
+    google_scholar_url: scholar,
+    linkedin_url: linkedin,
+    website_url: website,
+    photo_url: s.photoUrl || '',
+    display_order: displayOrder,
+    status: 'published',
+  };
+}
+
 function createEmptyMember(order: number): Record<string, unknown> {
   return {
     category: 'PHD',
@@ -50,11 +155,60 @@ function createEmptyMember(order: number): Record<string, unknown> {
     institution: 'University of Hyderabad',
     research_topic: '',
     short_bio: '',
+    detailed_bio_text: '',
+    education_text: '',
+    experience_text: '',
+    research_interests_text: '',
     email: '',
     office_room: String(new Date().getFullYear()),
+    lab_room: '',
+    orcid_url: '',
+    google_scholar_url: '',
+    linkedin_url: '',
+    website_url: '',
     photo_url: '',
     display_order: order,
     status: 'published',
+  };
+}
+
+function openEditorWithHydration(item: Record<string, unknown>): Record<string, unknown> {
+  const nameLower = String(item.full_name || '').trim().toLowerCase();
+  const staticMatch = PHD_SCHOLARS.find(
+    (s) => s.id === String(item.id) || s.name.trim().toLowerCase() === nameLower
+  );
+  const fallback = staticMatch ? scholarToPayload(staticMatch, 0) : null;
+
+  const pickStr = (key: string): string => {
+    const val = String(item[key] ?? '').trim();
+    if (val) return val;
+    return fallback ? String(fallback[key] ?? '') : '';
+  };
+
+  const pickArrText = (key: string, mode: 'lines' | 'comma'): string => {
+    const arr = parseFlexibleArray(item[key], mode);
+    if (arr.length > 0) return arr.join(mode === 'comma' ? ', ' : '\n');
+    return fallback ? arrayToText(fallback[key], mode) : '';
+  };
+
+  return {
+    ...item,
+    department: pickStr('department'),
+    institution: pickStr('institution'),
+    research_topic: pickStr('research_topic'),
+    short_bio: pickStr('short_bio'),
+    detailed_bio_text: pickArrText('detailed_bio_json', 'lines'),
+    education_text: pickArrText('education_json', 'lines'),
+    experience_text: pickArrText('experience_json', 'lines'),
+    research_interests_text: pickArrText('research_interests_json', 'comma'),
+    email: pickStr('email'),
+    office_room: pickStr('office_room'),
+    lab_room: pickStr('lab_room'),
+    orcid_url: pickStr('orcid_url'),
+    google_scholar_url: pickStr('google_scholar_url'),
+    linkedin_url: pickStr('linkedin_url'),
+    website_url: pickStr('website_url'),
+    photo_url: pickStr('photo_url'),
   };
 }
 
@@ -70,6 +224,7 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
   const [roleFilter, setRoleFilter] = useState<string>('All');
   const [editing, setEditing] = useState<Record<string, unknown> | null>(null);
   const [saving, setSaving] = useState(false);
+  const [syncingDefaults, setSyncingDefaults] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Record<string, unknown> | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -79,6 +234,39 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
       setEditing(createEmptyMember(items.length + 1));
     }
   }, [openCreateSignal, items.length]);
+
+  const missingFrontendMembers = useMemo(
+    () =>
+      PHD_SCHOLARS.filter(
+        (s) =>
+          !items.some(
+            (row) =>
+              String(row.id) === s.id ||
+              String(row.full_name || '').trim().toLowerCase() === s.name.trim().toLowerCase()
+          )
+      ),
+    [items]
+  );
+
+  const handleImportFrontendMembers = async () => {
+    if (syncingDefaults || missingFrontendMembers.length === 0) return;
+    setSyncingDefaults(true);
+    try {
+      const created: Array<Record<string, unknown>> = [];
+      for (let i = 0; i < missingFrontendMembers.length; i++) {
+        const payload = scholarToPayload(missingFrontendMembers[i], items.length + i + 1);
+        const res = await upsertAdminEntity('people', null, payload);
+        created.push(res.item);
+      }
+      onItemsChange([...items, ...created]);
+      void refreshPublicCms();
+      onNotify(`Imported ${created.length} member profile(s) from frontend data.`);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Failed to import members.', 'error');
+    } finally {
+      setSyncingDefaults(false);
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -105,7 +293,7 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
       if (q) {
         const hay = `${item.full_name || ''} ${item.role_title || ''} ${
           item.research_topic || ''
-        } ${item.email || ''}`.toLowerCase();
+        } ${item.email || ''} ${item.institution || ''}`.toLowerCase();
         return hay.includes(q);
       }
 
@@ -128,6 +316,14 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
     try {
       const res = await upsertAdminEntity('people', id, {
         ...item,
+        detailed_bio_json: parseFlexibleArray(item.detailed_bio_json, 'lines'),
+        education_json: parseFlexibleArray(item.education_json, 'lines'),
+        experience_json: parseFlexibleArray(item.experience_json, 'lines'),
+        research_interests_json: parseFlexibleArray(item.research_interests_json, 'comma'),
+        selected_publication_ids_json: parseFlexibleArray(
+          item.selected_publication_ids_json,
+          'comma'
+        ),
         category: nextCategory,
         role_title: nextRoleTitle,
         status: item.status || 'published',
@@ -152,10 +348,28 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
     setSaving(true);
     try {
       const id = editing.id ? String(editing.id) : null;
+      const {
+        detailed_bio_text,
+        education_text,
+        experience_text,
+        research_interests_text,
+        ...rest
+      } = editing;
+
       const payload: Record<string, unknown> = {
-        ...editing,
+        ...rest,
+        detailed_bio_json: parseFlexibleArray(detailed_bio_text, 'lines'),
+        education_json: parseFlexibleArray(education_text, 'lines'),
+        experience_json: parseFlexibleArray(experience_text, 'lines'),
+        research_interests_json: parseFlexibleArray(research_interests_text, 'comma'),
+        selected_publication_ids_json: parseFlexibleArray(
+          editing.selected_publication_ids_json,
+          'comma'
+        ),
+        display_order: Number(editing.display_order || 0),
         status: editing.status || 'published',
       };
+
       const res = await upsertAdminEntity('people', id, payload);
       const savedItem = res.item;
       onItemsChange(
@@ -199,33 +413,51 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
             Team &amp; Scholars
           </h2>
           <p className="mt-0.5 text-[13.5px] text-[var(--admin-text-muted)]">
-            Manage Ph.D. scholars, postdoctoral fellows, project students, and lab alumni.
+            Manage full scholar profiles, biographies, education, research interests, and links.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setEditing(createEmptyMember(items.length + 1))}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition-colors"
-          style={{
-            backgroundColor: 'var(--admin-primary)',
-            color: 'var(--admin-on-primary)',
-          }}
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>Add Member</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {missingFrontendMembers.length > 0 && (
+            <button
+              type="button"
+              disabled={syncingDefaults}
+              onClick={() => void handleImportFrontendMembers()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--admin-text)] transition-colors hover:border-[var(--admin-secondary)] hover:bg-[var(--admin-hover)] disabled:opacity-60"
+            >
+              <DownloadCloud className="h-3.5 w-3.5 text-[var(--admin-secondary)]" />
+              <span>
+                {syncingDefaults
+                  ? 'Importing…'
+                  : `Import Frontend Members (${missingFrontendMembers.length})`}
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setEditing(createEmptyMember(items.length + 1))}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition-colors"
+            style={{
+              backgroundColor: 'var(--admin-primary)',
+              color: 'var(--admin-on-primary)',
+            }}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Add Member</span>
+          </button>
+        </div>
       </div>
 
       {/* Filter Toolbar */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative flex-1 max-w-md">
+        <div className="relative max-w-md flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--admin-text-muted)]" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name, role, or research topic..."
+            placeholder="Search by name, role, email, or research topic..."
             className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] py-2 pl-9 pr-3 text-[13.5px] text-[var(--admin-text)] placeholder:text-[var(--admin-text-muted)] focus:border-[var(--admin-secondary)] focus:outline-none"
           />
         </div>
@@ -275,12 +507,15 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {filtered.map((item) => {
             const id = String(item.id);
-            const name = String(item.full_name || 'Unnamed Member');
-            const role = String(item.role_title || 'Member');
-            const topic = String(item.research_topic || item.short_bio || '');
-            const email = item.email ? String(item.email) : '';
-            const joinedYear = item.office_room ? String(item.office_room) : '';
-            const photoUrl = item.photo_url ? resolveMediaUrl(String(item.photo_url)) : '';
+            const hydrated = openEditorWithHydration(item);
+            const name = String(hydrated.full_name || 'Unnamed Member');
+            const role = String(hydrated.role_title || 'Member');
+            const topic = String(hydrated.research_topic || hydrated.short_bio || '');
+            const email = hydrated.email ? String(hydrated.email) : '';
+            const joinedYear = hydrated.office_room ? String(hydrated.office_room) : '';
+            const photoUrl = hydrated.photo_url
+              ? resolveMediaUrl(String(hydrated.photo_url))
+              : '';
             const isAlumni = String(item.category || '').toUpperCase() === 'ALUMNI';
 
             return (
@@ -370,7 +605,7 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => setEditing({ ...item })}
+                      onClick={() => setEditing(openEditorWithHydration(item))}
                       className="inline-flex items-center gap-1 rounded-lg border border-[var(--admin-border)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--admin-text-secondary)] transition-colors hover:border-[var(--admin-secondary)] hover:text-[var(--admin-secondary)]"
                     >
                       <Pencil className="h-3 w-3" />
@@ -393,137 +628,335 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
         </div>
       )}
 
-      {/* Add / Edit Member Slide-Over Drawer */}
+      {/* Add / Edit Member Slide-Over Drawer (All Frontend Sections) */}
       <AdminSlideDrawer
         isOpen={Boolean(editing)}
         onClose={() => setEditing(null)}
         title={editing?.id ? 'Edit Lab Member' : 'Add Lab Member'}
-        subtitle="Profile appears on the public People page"
+        subtitle="All fields sync with the public Team profile view"
       >
         {editing && (
-          <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
-            <ImageUploadField
-              label="Member Photo"
-              value={String(editing.photo_url || '')}
-              folder="people"
-              onChange={(nextUrl) => setEditing({ ...editing, photo_url: nextUrl })}
-              onNotify={(msg) => onNotify(msg)}
-            />
-
-            <div>
-              <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
-                Full Name
-              </label>
-              <input
-                type="text"
-                required
-                value={String(editing.full_name || '')}
-                onChange={(e) => setEditing({ ...editing, full_name: e.target.value })}
-                placeholder="e.g. Subhajit Bhattacharjee"
-                className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+          <form onSubmit={(e) => void handleSave(e)} className="space-y-5">
+            {/* Section 1: Photo & Identity */}
+            <div className="space-y-3.5">
+              <ImageUploadField
+                label="Member Photo"
+                value={String(editing.photo_url || '')}
+                folder="people"
+                onChange={(nextUrl) => setEditing({ ...editing, photo_url: nextUrl })}
+                onNotify={(msg) => onNotify(msg)}
               />
-            </div>
 
-            <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
-                  Role Category
+                  Full Name
                 </label>
-                <select
-                  value={String(editing.category || 'PHD')}
-                  onChange={(e) => {
-                    const cat = e.target.value;
-                    const match = ROLE_OPTIONS.find((r) => r.category === cat);
+                <input
+                  type="text"
+                  required
+                  value={String(editing.full_name || '')}
+                  onChange={(e) => setEditing({ ...editing, full_name: e.target.value })}
+                  placeholder="e.g. Sayandeep Majumdar"
+                  className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                    Role Category
+                  </label>
+                  <select
+                    value={String(editing.category || 'PHD')}
+                    onChange={(e) => {
+                      const cat = e.target.value;
+                      const match = ROLE_OPTIONS.find((r) => r.category === cat);
+                      setEditing({
+                        ...editing,
+                        category: cat,
+                        role_title: match ? match.title : editing.role_title,
+                      });
+                    }}
+                    className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                  >
+                    {ROLE_OPTIONS.map((opt) => (
+                      <option key={opt.category} value={opt.category}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                    Display Role Title
+                  </label>
+                  <input
+                    type="text"
+                    value={String(editing.role_title || '')}
+                    onChange={(e) => setEditing({ ...editing, role_title: e.target.value })}
+                    placeholder="e.g. Ph.D. Scholar"
+                    className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Section 2: Affiliation & Contact */}
+            <div className="space-y-3 border-t border-[var(--admin-border)] pt-4">
+              <div className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[var(--admin-text-muted)]">
+                Affiliation &amp; Contact
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                    Department
+                  </label>
+                  <input
+                    type="text"
+                    value={String(editing.department || '')}
+                    onChange={(e) => setEditing({ ...editing, department: e.target.value })}
+                    placeholder="Dept. of Systems & Computational Biology"
+                    className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                    Institution
+                  </label>
+                  <input
+                    type="text"
+                    value={String(editing.institution || '')}
+                    onChange={(e) => setEditing({ ...editing, institution: e.target.value })}
+                    placeholder="University of Hyderabad"
+                    className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div className="col-span-3 sm:col-span-1">
+                  <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                    Institutional Email
+                  </label>
+                  <input
+                    type="email"
+                    value={String(editing.email || '')}
+                    onChange={(e) => setEditing({ ...editing, email: e.target.value })}
+                    placeholder="scholar@uohyd.ac.in"
+                    className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                    Office / Year
+                  </label>
+                  <input
+                    type="text"
+                    value={String(editing.office_room || '')}
+                    onChange={(e) => setEditing({ ...editing, office_room: e.target.value })}
+                    placeholder="2023"
+                    className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                    Lab Room
+                  </label>
+                  <input
+                    type="text"
+                    value={String(editing.lab_room || '')}
+                    onChange={(e) => setEditing({ ...editing, lab_room: e.target.value })}
+                    placeholder="SLS Lab"
+                    className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Section 3: Research, Biography & Education */}
+            <div className="space-y-3 border-t border-[var(--admin-border)] pt-4">
+              <div className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[var(--admin-text-muted)]">
+                Research, Biography &amp; Education
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                  Current Research Topic
+                </label>
+                <textarea
+                  rows={2}
+                  value={String(editing.research_topic || '')}
+                  onChange={(e) => setEditing({ ...editing, research_topic: e.target.value })}
+                  placeholder="Main thesis or research project title..."
+                  className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                  Research Summary (Detailed Biography, one paragraph per line)
+                </label>
+                <textarea
+                  rows={3}
+                  value={String(editing.detailed_bio_text || '')}
+                  onChange={(e) => setEditing({ ...editing, detailed_bio_text: e.target.value })}
+                  placeholder="Detailed summary of computational methods and research goals..."
+                  className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                  Short Biography
+                </label>
+                <textarea
+                  rows={3}
+                  value={String(editing.short_bio || '')}
+                  onChange={(e) => setEditing({ ...editing, short_bio: e.target.value })}
+                  placeholder="Academic background, previous degrees, and interests..."
+                  className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                  Education (one degree per line)
+                </label>
+                <textarea
+                  rows={2}
+                  value={String(editing.education_text || '')}
+                  onChange={(e) => setEditing({ ...editing, education_text: e.target.value })}
+                  placeholder="M.Sc. in Systems Biology, University of Hyderabad (2024)"
+                  className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                  Experience (one role per line, optional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={String(editing.experience_text || '')}
+                  onChange={(e) => setEditing({ ...editing, experience_text: e.target.value })}
+                  placeholder="Research Assistant, University of Hyderabad (2023–2025)"
+                  className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                  Research Interests (comma-separated tags)
+                </label>
+                <input
+                  type="text"
+                  value={String(editing.research_interests_text || '')}
+                  onChange={(e) =>
+                    setEditing({ ...editing, research_interests_text: e.target.value })
+                  }
+                  placeholder="Molecular Dynamics, Machine Learning, Spider Silk"
+                  className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Section 4: Academic Profiles */}
+            <div className="space-y-3 border-t border-[var(--admin-border)] pt-4">
+              <div className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[var(--admin-text-muted)]">
+                Academic Profiles &amp; Links
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                    LinkedIn URL
+                  </label>
+                  <input
+                    type="url"
+                    value={String(editing.linkedin_url || '')}
+                    onChange={(e) => setEditing({ ...editing, linkedin_url: e.target.value })}
+                    placeholder="https://linkedin.com/in/..."
+                    className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-xs text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                    Google Scholar URL
+                  </label>
+                  <input
+                    type="url"
+                    value={String(editing.google_scholar_url || '')}
+                    onChange={(e) =>
+                      setEditing({ ...editing, google_scholar_url: e.target.value })
+                    }
+                    placeholder="https://scholar.google.com/..."
+                    className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-xs text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                    ORCID URL
+                  </label>
+                  <input
+                    type="url"
+                    value={String(editing.orcid_url || '')}
+                    onChange={(e) => setEditing({ ...editing, orcid_url: e.target.value })}
+                    placeholder="https://orcid.org/..."
+                    className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-xs text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                    Personal Website
+                  </label>
+                  <input
+                    type="url"
+                    value={String(editing.website_url || '')}
+                    onChange={(e) => setEditing({ ...editing, website_url: e.target.value })}
+                    placeholder="https://..."
+                    className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-xs text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Section 5: Status & Order */}
+            <div className="space-y-3 border-t border-[var(--admin-border)] pt-4">
+              <div className="flex items-center justify-between rounded-xl border border-[var(--admin-border)] bg-[var(--admin-canvas)] px-3.5 py-2.5">
+                <div>
+                  <span className="text-xs font-medium text-[var(--admin-text)]">
+                    Active Lab Member
+                  </span>
+                  <p className="text-[11px] text-[var(--admin-text-muted)]">
+                    Turn off to list under Alumni
+                  </p>
+                </div>
+                <AdminSwitch
+                  checked={String(editing.category || '').toUpperCase() !== 'ALUMNI'}
+                  label="Active Lab Member"
+                  onChange={(active) =>
                     setEditing({
                       ...editing,
-                      category: cat,
-                      role_title: match ? match.title : editing.role_title,
-                    });
-                  }}
-                  className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
-                >
-                  {ROLE_OPTIONS.map((opt) => (
-                    <option key={opt.category} value={opt.category}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
-                  Joined Year / Period
-                </label>
-                <input
-                  type="text"
-                  value={String(editing.office_room || '')}
-                  onChange={(e) => setEditing({ ...editing, office_room: e.target.value })}
-                  placeholder="e.g. 2023 or 2021–2025"
-                  className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
-                  Display Role Title
-                </label>
-                <input
-                  type="text"
-                  value={String(editing.role_title || '')}
-                  onChange={(e) => setEditing({ ...editing, role_title: e.target.value })}
-                  placeholder="e.g. Ph.D. Scholar"
-                  className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                      category: active ? 'PHD' : 'ALUMNI',
+                    })
+                  }
                 />
               </div>
 
-              <div>
-                <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
-                  Email (Optional)
-                </label>
-                <input
-                  type="email"
-                  value={String(editing.email || '')}
-                  onChange={(e) => setEditing({ ...editing, email: e.target.value })}
-                  placeholder="scholar@uohyd.ac.in"
-                  className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
-                Research Topic
-              </label>
-              <textarea
-                rows={3}
-                value={String(editing.research_topic || '')}
-                onChange={(e) => setEditing({ ...editing, research_topic: e.target.value })}
-                placeholder="Describe molecular systems, simulation methods, or thesis focus..."
-                className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
-              />
-            </div>
-
-            <div className="flex items-center justify-between rounded-xl border border-[var(--admin-border)] bg-[var(--admin-canvas)] px-3.5 py-2.5">
-              <div>
+              <div className="flex items-center justify-between rounded-xl border border-[var(--admin-border)] bg-[var(--admin-canvas)] px-3.5 py-2.5">
                 <span className="text-xs font-medium text-[var(--admin-text)]">
-                  Active Lab Member
+                  Publish to public Team page
                 </span>
-                <p className="text-[11px] text-[var(--admin-text-muted)]">
-                  Turn off to list under Alumni
-                </p>
+                <AdminSwitch
+                  checked={String(editing.status || 'published') === 'published'}
+                  label="Publish to public Team page"
+                  onChange={(pub) =>
+                    setEditing({ ...editing, status: pub ? 'published' : 'draft' })
+                  }
+                />
               </div>
-              <AdminSwitch
-                checked={String(editing.category || '').toUpperCase() !== 'ALUMNI'}
-                label="Active Lab Member"
-                onChange={(active) =>
-                  setEditing({
-                    ...editing,
-                    category: active ? 'PHD' : 'ALUMNI',
-                  })
-                }
-              />
             </div>
 
             <div className="flex items-center justify-end gap-2.5 border-t border-[var(--admin-border)] pt-4">
