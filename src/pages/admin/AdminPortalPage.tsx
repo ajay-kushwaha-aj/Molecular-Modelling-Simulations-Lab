@@ -138,7 +138,7 @@ export const AdminPortalPage: React.FC = () => {
       />
 
       {/* Dark Navy Academic Sidebar */}
-      <aside className="w-full lg:w-72 shrink-0 bg-[#082f49] text-sky-50 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/10">
+      <aside className="w-full lg:w-72 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto shrink-0 bg-[#082f49] text-sky-50 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/10">
         <div className="p-5 space-y-5">
           <div>
             <span className="font-mono text-[10px] uppercase tracking-widest text-sky-300">
