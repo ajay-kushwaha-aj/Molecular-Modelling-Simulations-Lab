@@ -35,7 +35,7 @@ export interface R2Bucket {
 
 export interface Env {
   DB: D1Database;
-  MEDIA_BUCKET: R2Bucket;
+  MEDIA_BUCKET?: R2Bucket;
   ENVIRONMENT?: string;
   ALLOWED_ORIGIN?: string;
   ADMIN_ALLOWLIST_EMAILS?: string;

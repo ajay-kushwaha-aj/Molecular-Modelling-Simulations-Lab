@@ -1,8 +1,30 @@
 name = "molecular-modelling-simulations-lab"
+main = "worker/src/index.ts"
 compatibility_date = "2024-11-01"
 
-# Frontend-only static SPA deployment (uses static-fallback data in src/data/labData.ts).
-# To enable the full D1/R2 CMS Worker later, see CLOUDFLARE_DEPLOYMENT_AND_BACKUP_GUIDE.md.
 [assets]
 directory = "./dist"
 not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[vars]
+ENVIRONMENT = "production"
+# Comma-separated bootstrap allowlist of authorized Google emails (in addition to admin_users table)
+ADMIN_ALLOWLIST_EMAILS = "moumitasaharay@uohyd.ac.in"
+# Set ALLOWED_ORIGIN to your live Worker URL (comma-separated if multiple)
+ALLOWED_ORIGIN = "https://molecular-modelling-simulations-lab.workers.dev"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mms-lab-db"
+database_id = "5fba934d-bdea-4654-8a61-711db6bcc3d3"
+migrations_dir = "migrations"
+
+# R2 bucket disabled until R2 is enabled on Cloudflare Dashboard (no card required for D1 + Workers)
+# [[r2_buckets]]
+# binding = "MEDIA_BUCKET"
+# bucket_name = "mms-lab-media"
+
+# Daily automatic Google Scholar citation & metrics sync (02:00 UTC)
+[triggers]
+crons = ["0 2 * * *"]

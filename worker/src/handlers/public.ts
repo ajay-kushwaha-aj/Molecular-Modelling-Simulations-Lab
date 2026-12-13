@@ -148,6 +148,9 @@ export async function handleServeMedia(
   env: Env,
   corsHeaders: Record<string, string>
 ): Promise<Response> {
+  if (!env.MEDIA_BUCKET) {
+    return errorResponse('Media storage not configured', 404, corsHeaders);
+  }
   const object = await env.MEDIA_BUCKET.get(r2Key);
   if (!object) {
     return errorResponse('Media asset not found', 404, corsHeaders);

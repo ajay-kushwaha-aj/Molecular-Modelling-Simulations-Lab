@@ -548,7 +548,9 @@ export default {
             );
           }
 
-          await env.MEDIA_BUCKET.delete(asset.r2_key);
+          if (env.MEDIA_BUCKET) {
+            await env.MEDIA_BUCKET.delete(asset.r2_key);
+          }
           await env.DB.prepare('DELETE FROM media_assets WHERE id = ?').bind(mediaId).run();
           await recordAudit(env.DB, user, 'MEDIA_DELETE', 'media_assets', mediaId, { key: asset.r2_key });
           return jsonResponse({ ok: true }, 200, cors);

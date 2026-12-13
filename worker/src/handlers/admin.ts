@@ -737,6 +737,10 @@ export async function handleMediaUpload(
   const altText = sanitizeText(formData.get('alt_text') || '', 250);
   const caption = sanitizeText(formData.get('caption') || '', 500);
 
+  if (!env.MEDIA_BUCKET) {
+    return errorResponse('R2 media storage is not configured on this deployment', 503, corsHeaders);
+  }
+
   await env.MEDIA_BUCKET.put(r2Key, arrayBuf, {
     httpMetadata: {
       contentType: uploaded.type,
