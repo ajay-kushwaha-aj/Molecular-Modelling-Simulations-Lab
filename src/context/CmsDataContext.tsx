@@ -229,6 +229,7 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
               externalUrl: a.external_url ? String(a.external_url) : undefined,
               to: a.internal_route ? String(a.internal_route) : undefined,
             }))
+            .sort((a, b) => Number(b.isNew) - Number(a.isNew))
           : prev.announcements;
 
         return {

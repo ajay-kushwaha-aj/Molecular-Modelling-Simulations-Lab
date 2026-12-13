@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Lock, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Lock, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { API_BASE, fetchAdminMe, loginWithGoogle } from '../../lib/cmsApi';
 import { SeoHead } from '../../components/common/SeoHead';
+import { useTheme } from '../../context/ThemeContext';
 import mmsLabLogo from '../../assets/mms-lab-logo.png';
 
 declare global {
@@ -23,6 +24,7 @@ declare global {
 
 export const AdminLoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
   const googleBtnRef = useRef<HTMLDivElement>(null);
   const honeypotRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -72,10 +74,11 @@ export const AdminLoginPage: React.FC = () => {
       });
       googleBtnRef.current.innerHTML = '';
       window.google.accounts.id.renderButton(googleBtnRef.current, {
-        theme: 'outline',
+        theme: theme === 'dark' ? 'filled_black' : 'outline',
         size: 'large',
-        width: 320,
+        width: 340,
         text: 'signin_with',
+        shape: 'rectangular',
       });
     };
 
@@ -90,97 +93,131 @@ export const AdminLoginPage: React.FC = () => {
     script.defer = true;
     script.onload = initGoogleButton;
     document.head.appendChild(script);
-  }, [googleClientId, navigate]);
+  }, [googleClientId, navigate, theme]);
 
   return (
-    <div className="min-h-[calc(100svh-68px)] flex items-center justify-center px-4 py-12 bg-[var(--bg-page)]">
+    <div className="admin-cms-shell relative flex min-h-screen items-center justify-center bg-[var(--admin-canvas)] px-4 py-12 text-[var(--admin-text)]">
       <SeoHead
         title="Admin Login | Molecular Modelling & Simulations Lab"
         description="Protected Principal Investigator and Content Editor portal for the Molecular Modelling & Simulations Lab."
         canonicalPath="/admin/login"
       />
 
-      <div className="w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 shadow-sm space-y-6">
-        <div className="flex items-center gap-3.5">
-          <img
-            src={mmsLabLogo}
-            alt="Molecular Modelling & Simulations Lab Logo"
-            className="h-12 w-12 shrink-0 object-contain"
-          />
-          <div className="min-w-0">
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--brand-secondary)]">
-              Protected CMS Portal
-            </span>
-            <h1 className="font-display text-lg font-bold leading-snug text-[var(--text-primary)]">
-              Molecular Modelling &amp; Simulations Lab
-            </h1>
-            <p className="text-xs text-[var(--text-muted)] mt-0.5">
-              MMS Lab Administration · University of Hyderabad
-            </p>
-          </div>
-        </div>
+      {/* Subtle top-right Light/Dark toggle */}
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+        title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+        className="fixed right-5 top-5 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-secondary)] shadow-sm transition-colors hover:bg-[var(--admin-hover)] hover:text-[var(--admin-text)]"
+      >
+        {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+      </button>
 
-        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-band)]/50 p-4 text-xs text-[var(--text-muted)] space-y-1.5 leading-relaxed">
-          <p className="flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
-            <ShieldCheck className="h-4 w-4 text-[var(--brand-tertiary)]" />
-            <span>Authorized Personnel Only</span>
-          </p>
-          <p>
-            Sign in with your authorized University / Google account. Public registration is
-            disabled; access is verified server-side against the laboratory allowlist.
-          </p>
-        </div>
-
-        {!API_BASE || !googleClientId ? (
-          <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-[var(--text-primary)] space-y-2">
-            <p className="font-semibold flex items-center gap-1.5">
-              <Lock className="h-4 w-4 text-amber-600" />
-              <span>Cloudflare Worker / Google OAuth Not Yet Configured</span>
-            </p>
-            <p className="text-[var(--text-muted)]">
-              Set <code className="font-mono">VITE_API_BASE_URL</code> and{' '}
-              <code className="font-mono">VITE_GOOGLE_CLIENT_ID</code> in your Cloudflare Pages
-              environment variables to enable live Google Sign-In.
-            </p>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-3 py-2">
-            {/* Hidden Bot-Trap Honeypot */}
-            <input
-              ref={honeypotRef}
-              type="text"
-              name="website_url"
-              tabIndex={-1}
-              autoComplete="off"
-              aria-hidden="true"
-              className="sr-only"
+      <div className="w-full max-w-md rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-8 shadow-sm sm:p-9">
+        <div className="flex flex-col items-center text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-tinted)] p-2">
+            <img
+              src={mmsLabLogo}
+              alt="Molecular Modelling & Simulations Lab Logo"
+              className="h-full w-full object-contain"
             />
-            <div ref={googleBtnRef} className={`min-h-[44px] ${loading ? 'pointer-events-none opacity-60' : ''}`} />
-            {loading && (
-              <p className="font-mono text-xs text-[var(--brand-secondary)]">
-                Verifying Google token with server…
+          </div>
+
+          <h1 className="mt-4 font-display text-xl font-bold tracking-[-0.02em] text-[var(--admin-text)]">
+            MMS Lab Admin Portal
+          </h1>
+          <p className="mt-1 text-[13.5px] text-[var(--admin-text-muted)]">
+            Sign in to manage research publications, team &amp; notices
+          </p>
+        </div>
+
+        <div className="mt-6 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-tinted)]/55 p-3.5 text-xs leading-relaxed text-[var(--admin-text-secondary)]">
+          <p className="flex items-center gap-1.5 font-semibold text-[var(--admin-text)]">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--admin-tertiary)]" />
+            <span>Authorized PI &amp; Lab Editors Only</span>
+          </p>
+          <p className="mt-1 text-[var(--admin-text-muted)]">
+            Access is verified server-side against the laboratory allowlist via Google OAuth.
+          </p>
+        </div>
+
+        <div className="mt-6">
+          {!API_BASE || !googleClientId ? (
+            <div
+              className="space-y-2 rounded-xl border p-4 text-xs"
+              style={{
+                borderColor: 'var(--admin-amber)',
+                backgroundColor: 'var(--admin-amber-soft)',
+              }}
+            >
+              <p className="flex items-center gap-1.5 font-semibold text-[var(--admin-text)]">
+                <Lock className="h-4 w-4 shrink-0" style={{ color: 'var(--admin-amber)' }} />
+                <span>Cloudflare Worker / Google OAuth Not Configured</span>
               </p>
-            )}
-          </div>
-        )}
+              <p className="text-[var(--admin-text-secondary)]">
+                Set <code className="font-mono">VITE_API_BASE_URL</code> and{' '}
+                <code className="font-mono">VITE_GOOGLE_CLIENT_ID</code> in your environment
+                variables to enable live Google Sign-In.
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-3">
+              {/* Hidden Bot-Trap Honeypot */}
+              <input
+                ref={honeypotRef}
+                type="text"
+                name="website_url"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="sr-only"
+              />
+              <div
+                ref={googleBtnRef}
+                className={`flex min-h-[44px] w-full justify-center ${
+                  loading ? 'pointer-events-none opacity-60' : ''
+                }`}
+              />
+              {loading && (
+                <p className="font-mono text-[11px] text-[var(--admin-secondary)]">
+                  Verifying Google session with Cloudflare Worker…
+                </p>
+              )}
+            </div>
+          )}
 
-        {error && (
-          <div
-            role="alert"
-            className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-300 flex items-start gap-2"
-          >
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-            <span>{error}</span>
-          </div>
-        )}
+          {error && (
+            <div
+              role="alert"
+              className="mt-4 flex items-start gap-2 rounded-xl border p-3 text-xs"
+              style={{
+                borderColor: 'var(--admin-danger)',
+                backgroundColor: 'var(--admin-danger-soft)',
+                color: 'var(--admin-danger)',
+              }}
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span className="font-medium">{error}</span>
+            </div>
+          )}
+        </div>
 
-        <div className="pt-2 border-t border-[var(--border-subtle)]">
+        <div className="mt-7 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--admin-border)] pt-4">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] text-[var(--admin-text-muted)]">
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: 'var(--admin-tertiary)' }}
+            />
+            HttpOnly · Brute-Force Protected
+          </span>
+
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--brand-secondary)]"
+            className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[var(--admin-secondary)] hover:underline"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Return to Public Website</span>
+            <ArrowLeft className="h-3 w-3" />
+            <span>Back to Website</span>
           </Link>
         </div>
       </div>

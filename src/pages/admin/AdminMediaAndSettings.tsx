@@ -5,6 +5,7 @@ import {
   Download,
   HardDrive,
   Image as ImageIcon,
+  Pencil,
   Plus,
   Trash2,
   Upload,
@@ -27,18 +28,41 @@ import {
   type UsageStatsPayload,
 } from '../../lib/cmsApi';
 import { compressImageIfNeeded } from '../../utils/imageCompress';
+import { AdminConfirmModal } from '../../components/admin/AdminConfirmModal';
+import { AdminSlideDrawer } from '../../components/admin/AdminSlideDrawer';
+import { AdminSwitch } from '../../components/admin/AdminSwitch';
 
-export const AdminMediaPanel: React.FC<{ onNotify: (msg: string) => void }> = ({ onNotify }) => {
+type NotifyFn = (msg: string, variant?: 'success' | 'error') => void;
+
+export const AdminMediaPanel: React.FC<{
+  onNotify: NotifyFn;
+  onCountChange?: (count: number) => void;
+}> = ({ onNotify, onCountChange }) => {
   const [items, setItems] = useState<Array<Record<string, unknown>>>([]);
+  const [loading, setLoading] = useState(true);
   const [folder, setFolder] = useState('general');
   const [altText, setAltText] = useState('');
   const [caption, setCaption] = useState('');
   const [uploading, setUploading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Record<string, unknown> | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [editingMeta, setEditingMeta] = useState<{
+    id: string;
+    filename: string;
+    alt_text: string;
+    caption: string;
+  } | null>(null);
+  const [savingMeta, setSavingMeta] = useState(false);
 
   const load = async () => {
-    const res = await listMediaAdmin();
-    setItems(res.items);
+    try {
+      const res = await listMediaAdmin();
+      setItems(res.items);
+      onCountChange?.(res.items.length);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -57,55 +81,82 @@ export const AdminMediaPanel: React.FC<{ onNotify: (msg: string) => void }> = ({
       await load();
       onNotify(`Uploaded "${file.name}" to Cloudflare R2.`);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Upload failed.');
+      onNotify(err instanceof Error ? err.message : 'Upload failed.', 'error');
     } finally {
       setUploading(false);
       e.target.value = '';
     }
   };
 
-  const handleDelete = async (id: string, name: string) => {
-    if (!window.confirm(`Delete "${name}" from Cloudflare R2?`)) return;
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || deleting) return;
+    const id = String(deleteTarget.id);
+    const name = String(deleteTarget.filename || 'file');
+    setDeleting(true);
     try {
       await deleteMediaAdmin(id);
+      setDeleteTarget(null);
       await load();
       onNotify(`Deleted "${name}".`);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Delete blocked.');
+      onNotify(err instanceof Error ? err.message : 'Delete blocked.', 'error');
+    } finally {
+      setDeleting(false);
     }
   };
 
-  const handleEditAlt = async (id: string, currentAlt: string) => {
-    const nextAlt = window.prompt('Edit accessible alt text:', currentAlt);
-    if (nextAlt === null) return;
-    await updateMediaMetaAdmin(id, { alt_text: nextAlt });
-    await load();
-    onNotify('Updated media alt text.');
+  const handleSaveMeta = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingMeta || savingMeta) return;
+    setSavingMeta(true);
+    try {
+      await updateMediaMetaAdmin(editingMeta.id, {
+        alt_text: editingMeta.alt_text,
+        caption: editingMeta.caption,
+      });
+      setEditingMeta(null);
+      await load();
+      onNotify('Updated media metadata.');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Update failed.', 'error');
+    } finally {
+      setSavingMeta(false);
+    }
   };
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-4">
-        <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-          Upload Media to Cloudflare R2
+      <div>
+        <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[var(--admin-text)]">
+          Media Library
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <p className="mt-0.5 text-[13.5px] text-[var(--admin-text-muted)]">
+          Upload images or PDFs to Cloudflare R2 and copy URLs for lab content.
+        </p>
+      </div>
+
+      {/* Upload Card */}
+      <div className="space-y-4 rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
-            <label className="block font-mono text-xs mb-1 text-[var(--text-muted)]">Folder</label>
+            <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+              Folder
+            </label>
             <select
               value={folder}
               onChange={(e) => setFolder(e.target.value)}
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm"
+              className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
             >
               <option value="general">general</option>
-              <option value="team">team</option>
+              <option value="people">people</option>
+              <option value="activities">activities</option>
               <option value="research">research</option>
               <option value="publications">publications</option>
               <option value="announcements">announcements</option>
             </select>
           </div>
           <div>
-            <label className="block font-mono text-xs mb-1 text-[var(--text-muted)]">
+            <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
               Alt Text (Accessibility)
             </label>
             <input
@@ -113,11 +164,11 @@ export const AdminMediaPanel: React.FC<{ onNotify: (msg: string) => void }> = ({
               value={altText}
               onChange={(e) => setAltText(e.target.value)}
               placeholder="Descriptive alt text..."
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm"
+              className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
             />
           </div>
           <div>
-            <label className="block font-mono text-xs mb-1 text-[var(--text-muted)]">
+            <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
               Caption (Optional)
             </label>
             <input
@@ -125,84 +176,199 @@ export const AdminMediaPanel: React.FC<{ onNotify: (msg: string) => void }> = ({
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               placeholder="Figure caption..."
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm"
+              className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
             />
           </div>
         </div>
-        <label className="tactile-btn inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-sm font-semibold text-[var(--bg-surface)]">
+
+        <label
+          className="inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-opacity hover:opacity-90"
+          style={{
+            backgroundColor: 'var(--admin-primary)',
+            color: 'var(--admin-on-primary)',
+          }}
+        >
           <Upload className="h-4 w-4" />
-          <span>{uploading ? 'Uploading…' : 'Choose JPG / PNG / WebP / SVG / PDF (Max 10MB)'}</span>
+          <span>{uploading ? 'Compressing & Uploading…' : 'Upload JPG / PNG / WebP / SVG / PDF'}</span>
           <input
             type="file"
             accept=".jpg,.jpeg,.png,.webp,.svg,.pdf"
-            onChange={handleUpload}
+            onChange={(e) => void handleUpload(e)}
             disabled={uploading}
             className="sr-only"
           />
         </label>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {items.map((item) => {
-          const id = String(item.id);
-          const url = resolveMediaUrl(String(item.public_url));
-          const mime = String(item.mime_type || '');
-          return (
+      {/* Media Grid */}
+      {loading && items.length === 0 ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3].map((n) => (
             <div
-              key={id}
-              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex flex-col justify-between gap-3"
-            >
-              <div className="space-y-2">
-                {mime.startsWith('image/') ? (
-                  <img
-                    src={url}
-                    alt={String(item.alt_text || item.filename)}
-                    className="h-36 w-full rounded-xl object-cover border border-[var(--border-subtle)]"
-                  />
-                ) : (
-                  <div className="h-36 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-band)]/50 flex items-center justify-center">
-                    <ImageIcon className="h-8 w-8 text-[var(--brand-secondary)]" />
-                  </div>
-                )}
-                <p className="font-mono text-xs font-semibold truncate text-[var(--text-primary)]">
-                  {String(item.filename)}
-                </p>
-                <p className="text-xs text-[var(--text-muted)] line-clamp-2">
-                  Alt: {String(item.alt_text || 'Not set')}
-                </p>
+              key={n}
+              className="h-56 animate-pulse rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)]"
+            />
+          ))}
+        </div>
+      ) : items.length === 0 ? (
+        <div className="rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-10 text-center">
+          <p className="text-sm font-medium text-[var(--admin-text)]">No media files yet</p>
+          <p className="mt-1 text-xs text-[var(--admin-text-muted)]">
+            Upload an image or PDF above to store it in Cloudflare R2.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {items.map((item) => {
+            const id = String(item.id);
+            const url = resolveMediaUrl(String(item.public_url));
+            const mime = String(item.mime_type || '');
+
+            return (
+              <div
+                key={id}
+                className="flex flex-col justify-between gap-3 rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 transition-colors hover:border-[var(--admin-secondary)]"
+              >
+                <div className="space-y-2.5">
+                  {mime.startsWith('image/') ? (
+                    <img
+                      src={url}
+                      alt={String(item.alt_text || item.filename)}
+                      className="h-36 w-full rounded-xl border border-[var(--admin-border)] object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-36 w-full items-center justify-center rounded-xl border border-[var(--admin-border)] bg-[var(--admin-tinted)]">
+                      <ImageIcon className="h-8 w-8 text-[var(--admin-secondary)]" />
+                    </div>
+                  )}
+                  <p className="truncate font-mono text-xs font-semibold text-[var(--admin-text)]">
+                    {String(item.filename)}
+                  </p>
+                  <p className="line-clamp-2 text-xs text-[var(--admin-text-muted)]">
+                    Alt: {String(item.alt_text || 'Not set')}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 border-t border-[var(--admin-border)] pt-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard.writeText(url);
+                      setCopiedId(id);
+                      onNotify('Media URL copied to clipboard.');
+                      setTimeout(() => setCopiedId(null), 1500);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[var(--admin-border)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--admin-text-secondary)] transition-colors hover:bg-[var(--admin-hover)]"
+                  >
+                    {copiedId === id ? (
+                      <Check className="h-3 w-3 text-[var(--admin-tertiary)]" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                    <span>{copiedId === id ? 'Copied' : 'Copy URL'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingMeta({
+                        id,
+                        filename: String(item.filename || ''),
+                        alt_text: String(item.alt_text || ''),
+                        caption: String(item.caption || ''),
+                      })
+                    }
+                    className="inline-flex items-center gap-1 rounded-lg border border-[var(--admin-border)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--admin-text-secondary)] transition-colors hover:bg-[var(--admin-hover)]"
+                  >
+                    <Pencil className="h-3 w-3" />
+                    <span>Edit Alt</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(item)}
+                    aria-label={`Delete ${String(item.filename)}`}
+                    className="ml-auto inline-flex items-center justify-center rounded-lg border border-[var(--admin-border)] p-1.5 text-[var(--admin-text-muted)] transition-colors hover:border-[var(--admin-danger)] hover:bg-[var(--admin-danger-soft)] hover:text-[var(--admin-danger)]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border-subtle)]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    void navigator.clipboard.writeText(url);
-                    setCopiedId(id);
-                    setTimeout(() => setCopiedId(null), 1500);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 font-mono text-[11px]"
-                >
-                  {copiedId === id ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                  <span>{copiedId === id ? 'Copied' : 'URL'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleEditAlt(id, String(item.alt_text || ''))}
-                  className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 font-mono text-[11px]"
-                >
-                  Edit Alt
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleDelete(id, String(item.filename))}
-                  className="ml-auto rounded-lg border border-red-500/30 px-2.5 py-1 font-mono text-[11px] text-red-600"
-                >
-                  <Trash2 className="h-3 w-3" />
-                </button>
-              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Edit Metadata Drawer */}
+      <AdminSlideDrawer
+        isOpen={Boolean(editingMeta)}
+        onClose={() => setEditingMeta(null)}
+        title="Edit Media Metadata"
+        subtitle={editingMeta?.filename}
+      >
+        {editingMeta && (
+          <form onSubmit={(e) => void handleSaveMeta(e)} className="space-y-4">
+            <div>
+              <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                Accessible Alt Text
+              </label>
+              <input
+                type="text"
+                value={editingMeta.alt_text}
+                onChange={(e) => setEditingMeta({ ...editingMeta, alt_text: e.target.value })}
+                placeholder="Describe the image for screen readers..."
+                className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+              />
             </div>
-          );
-        })}
-      </div>
+
+            <div>
+              <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                Caption
+              </label>
+              <textarea
+                rows={3}
+                value={editingMeta.caption}
+                onChange={(e) => setEditingMeta({ ...editingMeta, caption: e.target.value })}
+                placeholder="Optional figure caption..."
+                className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 border-t border-[var(--admin-border)] pt-4">
+              <button
+                type="button"
+                onClick={() => setEditingMeta(null)}
+                className="rounded-xl border border-[var(--admin-border)] px-4 py-2 text-xs font-medium text-[var(--admin-text-secondary)] hover:bg-[var(--admin-hover)]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingMeta}
+                className="rounded-xl px-4 py-2 text-xs font-semibold transition-opacity disabled:opacity-50"
+                style={{
+                  backgroundColor: 'var(--admin-primary)',
+                  color: 'var(--admin-on-primary)',
+                }}
+              >
+                {savingMeta ? 'Saving…' : 'Save Metadata'}
+              </button>
+            </div>
+          </form>
+        )}
+      </AdminSlideDrawer>
+
+      {/* Delete Confirmation Modal */}
+      <AdminConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        title="Delete Media File?"
+        message={`Are you sure you want to permanently delete "${String(
+          deleteTarget?.filename || 'this file'
+        )}" from Cloudflare R2?`}
+        isLoading={deleting}
+        onConfirm={() => void handleConfirmDelete()}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 };
@@ -249,61 +415,67 @@ export const AuditLogTable: React.FC<{
   maxHeightClass?: string;
 }> = ({ logs, maxHeightClass = 'max-h-96' }) => {
   if (logs.length === 0) {
-    return <p className="text-xs text-[var(--text-muted)]">No activity logs recorded yet.</p>;
+    return <p className="text-xs text-[var(--admin-text-muted)]">No activity logs recorded yet.</p>;
   }
 
   return (
-    <div className={`overflow-x-auto overflow-y-auto ${maxHeightClass} rounded-xl border border-[var(--border-subtle)]`}>
-      <table className="w-full text-left border-collapse text-xs">
-        <thead className="sticky top-0 z-10 bg-[var(--bg-band)] text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
+    <div
+      className={`overflow-x-auto overflow-y-auto ${maxHeightClass} rounded-xl border border-[var(--admin-border)]`}
+    >
+      <table className="w-full border-collapse text-left text-xs">
+        <thead className="sticky top-0 z-10 border-b border-[var(--admin-border)] bg-[var(--admin-tinted)] font-mono text-[10px] uppercase tracking-wider text-[var(--admin-text-muted)]">
           <tr>
             <th className="px-3.5 py-2.5 font-semibold">Action</th>
             <th className="px-3.5 py-2.5 font-semibold">Target / Changes</th>
-            <th className="px-3.5 py-2.5 font-semibold">User (Gmail)</th>
+            <th className="px-3.5 py-2.5 font-semibold">User</th>
             <th className="px-3.5 py-2.5 font-semibold">IP Address</th>
-            <th className="px-3.5 py-2.5 font-semibold">Date &amp; Time (IST)</th>
+            <th className="px-3.5 py-2.5 font-semibold">Date &amp; Time</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-[var(--border-subtle)]/60 bg-[var(--bg-surface)]">
+        <tbody className="divide-y divide-[var(--admin-border)] bg-[var(--admin-surface)]">
           {logs.map((log) => {
             const action = String(log.action || '');
             const { ip, summary } = extractAuditDetails(log.details_json);
-            const actionBadge =
+            const badgeStyle =
               action === 'LOGIN'
-                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                ? { backgroundColor: 'var(--admin-tertiary-soft)', color: 'var(--admin-tertiary)' }
                 : action === 'DELETE'
-                  ? 'bg-red-500/15 text-red-700 dark:text-red-300'
+                  ? { backgroundColor: 'var(--admin-danger-soft)', color: 'var(--admin-danger)' }
                   : action === 'PUBLISH' || action === 'CREATE'
-                    ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                    ? {
+                        backgroundColor: 'var(--admin-secondary-soft)',
+                        color: 'var(--admin-secondary)',
+                      }
                     : action === 'UNPUBLISH' || action === 'ARCHIVE'
-                      ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                      : 'bg-[var(--bg-band)] text-[var(--text-primary)]';
+                      ? { backgroundColor: 'var(--admin-amber-soft)', color: 'var(--admin-amber)' }
+                      : { backgroundColor: 'var(--admin-tinted)', color: 'var(--admin-text)' };
 
             return (
-              <tr key={String(log.id)} className="hover:bg-[var(--bg-page)]/60 transition-colors">
-                <td className="px-3.5 py-2.5 whitespace-nowrap">
+              <tr key={String(log.id)} className="transition-colors hover:bg-[var(--admin-hover)]">
+                <td className="whitespace-nowrap px-3.5 py-2.5">
                   <span
-                    className={`inline-flex rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${actionBadge}`}
+                    className="inline-flex rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase"
+                    style={badgeStyle}
                   >
                     {action}
                   </span>
                 </td>
-                <td className="px-3.5 py-2.5 text-[var(--text-primary)]">
+                <td className="px-3.5 py-2.5 text-[var(--admin-text)]">
                   <div className="font-mono text-[11px]">
                     {String(log.entity_type || 'system')}
                     {log.entity_id ? ` · ${String(log.entity_id)}` : ''}
                   </div>
                   {summary && (
-                    <div className="text-[11px] text-[var(--text-muted)] mt-0.5">{summary}</div>
+                    <div className="mt-0.5 text-[11px] text-[var(--admin-text-muted)]">{summary}</div>
                   )}
                 </td>
-                <td className="px-3.5 py-2.5 font-mono text-[11px] text-[var(--text-primary)] whitespace-nowrap">
+                <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-[11px] text-[var(--admin-text)]">
                   {String(log.actor_email || '—')}
                 </td>
-                <td className="px-3.5 py-2.5 font-mono text-[11px] text-[var(--text-muted)] whitespace-nowrap">
+                <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-[11px] text-[var(--admin-text-muted)]">
                   {ip || '—'}
                 </td>
-                <td className="px-3.5 py-2.5 font-mono text-[11px] text-[var(--text-muted)] whitespace-nowrap">
+                <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-[11px] text-[var(--admin-text-muted)]">
                   {formatLogTimestamp(log.created_at)}
                 </td>
               </tr>
@@ -340,7 +512,6 @@ const StructuredJsonGuiField: React.FC<{
     parsed = value;
   }
 
-  // 1. Array of strings -> clean "one per line" plain text box
   if (Array.isArray(parsed) && (parsed.length === 0 || typeof parsed[0] === 'string')) {
     const template = SINGLETON_ARRAY_TEMPLATES[fieldKey];
     if (parsed.length === 0 && template) {
@@ -348,8 +519,8 @@ const StructuredJsonGuiField: React.FC<{
     } else {
       const linesText = (parsed as unknown[]).map((x) => String(x ?? '')).join('\n');
       return (
-        <div className="md:col-span-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/50 p-4 space-y-2">
-          <label className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+        <div className="space-y-2 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-canvas)]/50 p-4 md:col-span-2">
+          <label className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--admin-text)]">
             {humanTitle} (one item per line)
           </label>
           <textarea
@@ -362,20 +533,21 @@ const StructuredJsonGuiField: React.FC<{
                 .filter(Boolean);
               onChange(JSON.stringify(items));
             }}
-            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)]"
+            className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
           />
         </div>
       );
     }
   }
 
-  // 2. Array of objects -> Graphical card rows with Add & Remove buttons
   if (Array.isArray(parsed)) {
     const rows = parsed as Array<Record<string, unknown>>;
     const template =
       SINGLETON_ARRAY_TEMPLATES[fieldKey] ||
       (rows[0]
-        ? Object.fromEntries(Object.keys(rows[0]).map((k) => [k, typeof rows[0][k] === 'boolean' ? true : '']))
+        ? Object.fromEntries(
+            Object.keys(rows[0]).map((k) => [k, typeof rows[0][k] === 'boolean' ? true : ''])
+          )
         : { title: '', description: '' });
 
     const updateRows = (nextRows: Array<Record<string, unknown>>) => {
@@ -383,66 +555,75 @@ const StructuredJsonGuiField: React.FC<{
     };
 
     return (
-      <div className="md:col-span-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/50 p-4 space-y-3">
+      <div className="space-y-3 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-canvas)]/50 p-4 md:col-span-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--admin-text)]">
             {humanTitle}
           </span>
           <button
             type="button"
             onClick={() => updateRows([...rows, { ...template }])}
-            className="inline-flex items-center gap-1 rounded-lg bg-[var(--brand-primary)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--bg-surface)]"
+            className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-mono text-[11px] font-semibold"
+            style={{
+              backgroundColor: 'var(--admin-primary)',
+              color: 'var(--admin-on-primary)',
+            }}
           >
             <Plus className="h-3 w-3" />
             <span>Add Item</span>
           </button>
         </div>
+
         {rows.length === 0 ? (
-          <p className="text-xs text-[var(--text-muted)]">No items yet. Click &ldquo;Add Item&rdquo; to create one.</p>
+          <p className="text-xs text-[var(--admin-text-muted)]">
+            No items yet. Click &ldquo;Add Item&rdquo; to create one.
+          </p>
         ) : (
           <div className="space-y-3">
             {rows.map((row, idx) => (
               <div
                 key={idx}
-                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 space-y-2.5"
+                className="space-y-2.5 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3.5"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] font-semibold uppercase text-[var(--text-muted)]">
+                  <span className="font-mono text-[10px] font-semibold uppercase text-[var(--admin-text-muted)]">
                     Item #{idx + 1}
                   </span>
                   <button
                     type="button"
                     onClick={() => updateRows(rows.filter((_, i) => i !== idx))}
-                    className="inline-flex items-center gap-1 rounded-lg border border-red-500/30 px-2 py-0.5 font-mono text-[10px] text-red-600 hover:bg-red-500/10"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[var(--admin-border)] px-2 py-0.5 font-mono text-[10px] text-[var(--admin-danger)] hover:bg-[var(--admin-danger-soft)]"
                   >
                     <Trash2 className="h-3 w-3" />
                     <span>Remove</span>
                   </button>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {Object.keys(row).map((prop) => {
                     const propVal = row[prop];
                     if (typeof propVal === 'boolean') {
                       return (
-                        <label key={prop} className="inline-flex items-center gap-2 text-xs font-medium pt-1">
-                          <input
-                            type="checkbox"
+                        <div key={prop} className="flex items-center gap-2.5 pt-1">
+                          <AdminSwitch
                             checked={propVal}
-                            onChange={(e) => {
+                            label={prop.replace(/_/g, ' ')}
+                            onChange={(checked) => {
                               const next = [...rows];
-                              next[idx] = { ...row, [prop]: e.target.checked };
+                              next[idx] = { ...row, [prop]: checked };
                               updateRows(next);
                             }}
-                            className="h-4 w-4 accent-[var(--brand-primary)]"
                           />
-                          <span className="capitalize">{prop.replace(/_/g, ' ')}</span>
-                        </label>
+                          <span className="text-xs font-medium capitalize text-[var(--admin-text)]">
+                            {prop.replace(/_/g, ' ')}
+                          </span>
+                        </div>
                       );
                     }
                     const isWide = prop === 'description' || String(propVal ?? '').length > 60;
                     return (
                       <div key={prop} className={isWide ? 'sm:col-span-2' : ''}>
-                        <label className="block font-mono text-[10px] uppercase text-[var(--text-muted)] mb-1">
+                        <label className="mb-1 block font-mono text-[10px] uppercase text-[var(--admin-text-muted)]">
                           {prop.replace(/_/g, ' ')}
                         </label>
                         {isWide ? (
@@ -454,7 +635,7 @@ const StructuredJsonGuiField: React.FC<{
                               next[idx] = { ...row, [prop]: e.target.value };
                               updateRows(next);
                             }}
-                            className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-2.5 py-1.5 text-xs"
+                            className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-2.5 py-1.5 text-xs text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
                           />
                         ) : (
                           <input
@@ -465,7 +646,7 @@ const StructuredJsonGuiField: React.FC<{
                               next[idx] = { ...row, [prop]: e.target.value };
                               updateRows(next);
                             }}
-                            className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-2.5 py-1.5 text-xs"
+                            className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-2.5 py-1.5 text-xs text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
                           />
                         )}
                       </div>
@@ -480,18 +661,17 @@ const StructuredJsonGuiField: React.FC<{
     );
   }
 
-  // 3. Key-value object -> Clean grid of labeled inputs
   if (parsed && typeof parsed === 'object') {
     const obj = parsed as Record<string, unknown>;
     return (
-      <div className="md:col-span-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/50 p-4 space-y-3">
-        <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+      <div className="space-y-3 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-canvas)]/50 p-4 md:col-span-2">
+        <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--admin-text)]">
           {humanTitle}
         </span>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
           {Object.keys(obj).map((prop) => (
             <div key={prop}>
-              <label className="block font-mono text-[10px] uppercase text-[var(--text-muted)] mb-1">
+              <label className="mb-1 block font-mono text-[10px] uppercase text-[var(--admin-text-muted)]">
                 {prop.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ')}
               </label>
               <input
@@ -502,7 +682,7 @@ const StructuredJsonGuiField: React.FC<{
                     typeof obj[prop] === 'number' ? Number(e.target.value || 0) : e.target.value;
                   onChange(JSON.stringify({ ...obj, [prop]: nextVal }));
                 }}
-                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+                className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-2.5 py-1.5 text-xs text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
               />
             </div>
           ))}
@@ -511,17 +691,16 @@ const StructuredJsonGuiField: React.FC<{
     );
   }
 
-  // 4. Fallback plain text
   return (
     <div className="md:col-span-2">
-      <label className="block font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+      <label className="mb-1 block text-[12px] font-medium capitalize text-[var(--admin-text-secondary)]">
         {humanTitle}
       </label>
       <textarea
         rows={3}
         value={String(value ?? '')}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm text-[var(--text-primary)]"
+        className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
       />
     </div>
   );
@@ -529,18 +708,23 @@ const StructuredJsonGuiField: React.FC<{
 
 export const AdminSingletonEditor: React.FC<{
   target: 'homepage' | 'settings' | 'contact';
-  onNotify: (msg: string) => void;
+  onNotify: NotifyFn;
 }> = ({ target, onNotify }) => {
   const [form, setForm] = useState<Record<string, unknown> | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    setForm(null);
     getSingletonAdmin(target)
       .then((res) => setForm(res.item))
-      .catch((err) => onNotify(err instanceof Error ? err.message : 'Failed to load.'));
+      .catch((err) => onNotify(err instanceof Error ? err.message : 'Failed to load.', 'error'));
   }, [target, onNotify]);
 
-  if (!form) return <p className="font-mono text-xs text-[var(--text-muted)]">Loading…</p>;
+  if (!form) {
+    return (
+      <div className="h-64 animate-pulse rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6" />
+    );
+  }
 
   const editableKeys = Object.keys(form).filter(
     (k) => !['id', 'updated_at', 'updated_by', 'published_at'].includes(k)
@@ -552,9 +736,9 @@ export const AdminSingletonEditor: React.FC<{
     try {
       const res = await updateSingletonAdmin(target, form);
       setForm(res.item);
-      onNotify(`Saved ${target} configuration.`);
+      onNotify(`Saved ${target} settings.`);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Save failed.');
+      onNotify(err instanceof Error ? err.message : 'Save failed.', 'error');
     } finally {
       setSaving(false);
     }
@@ -562,23 +746,31 @@ export const AdminSingletonEditor: React.FC<{
 
   return (
     <form
-      onSubmit={handleSave}
-      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-4"
+      onSubmit={(e) => void handleSave(e)}
+      className="space-y-5 rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6"
     >
-      <div className="flex items-center justify-between">
-        <h2 className="font-display text-lg font-bold capitalize text-[var(--text-primary)]">
-          {target} Manager
-        </h2>
+      <div className="flex items-center justify-between border-b border-[var(--admin-border)] pb-4">
+        <h3 className="font-display text-lg font-bold capitalize tracking-[-0.02em] text-[var(--admin-text)]">
+          {target === 'settings'
+            ? 'General Lab & SEO Settings'
+            : target === 'homepage'
+              ? 'Homepage Hero & Metrics'
+              : 'Contact & Opportunities'}
+        </h3>
         <button
           type="submit"
           disabled={saving}
-          className="tactile-btn rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--bg-surface)]"
+          className="rounded-xl px-4 py-2 text-xs font-semibold transition-opacity disabled:opacity-50"
+          style={{
+            backgroundColor: 'var(--admin-primary)',
+            color: 'var(--admin-on-primary)',
+          }}
         >
-          {saving ? 'Saving…' : 'Save & Publish'}
+          {saving ? 'Saving…' : 'Save Changes'}
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {editableKeys.map((key) => {
           const val = form[key];
           if (key.endsWith('_json')) {
@@ -593,16 +785,18 @@ export const AdminSingletonEditor: React.FC<{
           }
           if (key === 'show_contact_form') {
             return (
-              <div key={key} className="md:col-span-2">
-                <label className="inline-flex items-center gap-2.5 cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3.5 py-2.5 text-xs font-medium">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(val)}
-                    onChange={(e) => setForm({ ...form, [key]: e.target.checked ? 1 : 0 })}
-                    className="h-4 w-4 accent-[var(--brand-primary)]"
-                  />
-                  <span>Show Contact &amp; Enquiry Form on Public Contact Page</span>
-                </label>
+              <div
+                key={key}
+                className="flex items-center justify-between rounded-xl border border-[var(--admin-border)] bg-[var(--admin-canvas)] px-4 py-3 md:col-span-2"
+              >
+                <span className="text-xs font-medium text-[var(--admin-text)]">
+                  Show Contact &amp; Enquiry Form on Public Contact Page
+                </span>
+                <AdminSwitch
+                  checked={Boolean(val)}
+                  label="Show Contact Form"
+                  onChange={(checked) => setForm({ ...form, [key]: checked ? 1 : 0 })}
+                />
               </div>
             );
           }
@@ -612,7 +806,7 @@ export const AdminSingletonEditor: React.FC<{
             String(val ?? '').length > 90;
           return (
             <div key={key} className={isLong ? 'md:col-span-2' : ''}>
-              <label className="block font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+              <label className="mb-1 block text-[12px] font-medium capitalize text-[var(--admin-text-secondary)]">
                 {key.replace(/_/g, ' ')}
               </label>
               {isLong ? (
@@ -620,14 +814,14 @@ export const AdminSingletonEditor: React.FC<{
                   rows={2}
                   value={String(val ?? '')}
                   onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                  className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
                 />
               ) : (
                 <input
                   type="text"
                   value={String(val ?? '')}
                   onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm text-[var(--text-primary)]"
+                  className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
                 />
               )}
             </div>
@@ -640,7 +834,7 @@ export const AdminSingletonEditor: React.FC<{
 
 export const AdminGovernancePanel: React.FC<{
   user: AdminUser;
-  onNotify: (msg: string) => void;
+  onNotify: NotifyFn;
 }> = ({ user, onNotify }) => {
   const [users, setUsers] = useState<Array<Record<string, unknown>>>([]);
   const [logs, setLogs] = useState<Array<Record<string, unknown>>>([]);
@@ -672,23 +866,22 @@ export const AdminGovernancePanel: React.FC<{
       await load();
       onNotify('Authorized user added to allowlist.');
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Failed to add user.');
+      onNotify(err instanceof Error ? err.message : 'Failed to add user.', 'error');
     }
   };
 
   return (
     <div className="space-y-6">
-      {/* Backup & Usage Monitor */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-4">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="space-y-4 rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6">
           <div className="flex items-center gap-2">
-            <HardDrive className="h-5 w-5 text-[var(--brand-secondary)]" />
-            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-              Cloudflare Free-Tier Usage Monitor
-            </h2>
+            <HardDrive className="h-5 w-5 text-[var(--admin-secondary)]" />
+            <h3 className="font-display text-base font-bold text-[var(--admin-text)]">
+              Cloudflare Free-Tier Usage
+            </h3>
           </div>
           {usage && (
-            <div className="space-y-2 text-xs font-mono text-[var(--text-muted)]">
+            <div className="space-y-2 font-mono text-xs text-[var(--admin-text-muted)]">
               <p>
                 R2 Storage: {(usage.r2.usedBytes / (1024 * 1024)).toFixed(2)} MB / 10,240 MB (
                 {usage.r2.percentUsed}%) · {usage.r2.objectCount} objects
@@ -696,35 +889,38 @@ export const AdminGovernancePanel: React.FC<{
               <p>D1 Allowance: 5 GB storage · 5M reads/day · 100k writes/day</p>
               <p>Workers Allowance: 100,000 requests/day</p>
               {usage.r2.alert80Percent && (
-                <p className="text-amber-600 font-semibold">
-                  Warning: R2 usage has exceeded 80% of the free-tier allowance!
+                <p className="font-semibold" style={{ color: 'var(--admin-amber)' }}>
+                  Warning: R2 usage has exceeded 80% of the free-tier allowance.
                 </p>
               )}
             </div>
           )}
         </div>
 
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-4">
-          <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+        <div className="space-y-4 rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6">
+          <h3 className="font-display text-base font-bold text-[var(--admin-text)]">
             Independent Backups &amp; Exports
-          </h2>
-          <p className="text-xs text-[var(--text-muted)]">
-            Download a complete portable JSON snapshot of all D1 tables or export publications to
-            CSV for off-Cloudflare archival.
+          </h3>
+          <p className="text-xs text-[var(--admin-text-muted)]">
+            Download a portable JSON snapshot of all D1 tables or export publications to CSV.
           </p>
           <div className="flex flex-wrap gap-3">
             {user.role === 'ADMIN' && (
               <a
                 href={`${API_BASE}/api/admin/backup/export`}
-                className="tactile-btn inline-flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--bg-surface)]"
+                className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold"
+                style={{
+                  backgroundColor: 'var(--admin-primary)',
+                  color: 'var(--admin-on-primary)',
+                }}
               >
                 <Download className="h-4 w-4" />
-                <span>Download Full D1 Backup (JSON)</span>
+                <span>Full D1 Backup (JSON)</span>
               </a>
             )}
             <a
               href={`${API_BASE}/api/admin/publications/export-csv`}
-              className="tactile-btn inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)]"
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface)] px-4 py-2 text-xs font-semibold text-[var(--admin-text)] hover:bg-[var(--admin-hover)]"
             >
               <Download className="h-4 w-4" />
               <span>Export Publications (CSV)</span>
@@ -733,20 +929,19 @@ export const AdminGovernancePanel: React.FC<{
         </div>
       </div>
 
-      {/* Authorized Users (ADMIN only) */}
       {user.role === 'ADMIN' && (
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-4">
-          <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+        <div className="space-y-4 rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6">
+          <h3 className="font-display text-base font-bold text-[var(--admin-text)]">
             Authorized Google Allowlist &amp; Roles
-          </h2>
-          <form onSubmit={handleAddUser} className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          </h3>
+          <form onSubmit={(e) => void handleAddUser(e)} className="grid grid-cols-1 gap-3 sm:grid-cols-4">
             <input
               type="email"
               required
               placeholder="Google email..."
               value={newEmail}
               onChange={(e) => setNewEmail(e.target.value)}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm"
+              className="rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)]"
             />
             <input
               type="text"
@@ -754,19 +949,23 @@ export const AdminGovernancePanel: React.FC<{
               placeholder="Full name..."
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm"
+              className="rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)]"
             />
             <select
               value={newRole}
               onChange={(e) => setNewRole(e.target.value as 'ADMIN' | 'EDITOR')}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm"
+              className="rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)]"
             >
               <option value="EDITOR">EDITOR (Drafts &amp; Media)</option>
               <option value="ADMIN">ADMIN (Full PI Access)</option>
             </select>
             <button
               type="submit"
-              className="tactile-btn inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--bg-surface)]"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
+              style={{
+                backgroundColor: 'var(--admin-primary)',
+                color: 'var(--admin-on-primary)',
+              }}
             >
               <Plus className="h-4 w-4" />
               <span>Authorize User</span>
@@ -777,14 +976,14 @@ export const AdminGovernancePanel: React.FC<{
             {users.map((u) => (
               <div
                 key={String(u.id)}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] px-4 py-2.5 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--admin-border)] px-4 py-2.5 text-xs"
               >
                 <div>
-                  <span className="font-semibold text-[var(--text-primary)]">{String(u.name)}</span>{' '}
-                  <span className="font-mono text-[var(--text-muted)]">({String(u.email)})</span>
+                  <span className="font-semibold text-[var(--admin-text)]">{String(u.name)}</span>{' '}
+                  <span className="font-mono text-[var(--admin-text-muted)]">({String(u.email)})</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-[var(--bg-band)] px-2.5 py-0.5 font-mono text-[11px] font-semibold">
+                  <span className="rounded-full bg-[var(--admin-tinted)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--admin-text)]">
                     {String(u.role)}
                   </span>
                   <button
@@ -795,7 +994,7 @@ export const AdminGovernancePanel: React.FC<{
                       });
                       await load();
                     }}
-                    className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 font-mono text-[11px]"
+                    className="rounded-lg border border-[var(--admin-border)] px-2.5 py-1 font-mono text-[11px] text-[var(--admin-text-secondary)] hover:bg-[var(--admin-hover)]"
                   >
                     {u.is_active === 1 ? 'Active (Disable)' : 'Disabled (Enable)'}
                   </button>
@@ -806,12 +1005,11 @@ export const AdminGovernancePanel: React.FC<{
         </div>
       )}
 
-      {/* Audit Logs (ADMIN only) */}
       {user.role === 'ADMIN' && (
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-3">
-          <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+        <div className="space-y-3 rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6">
+          <h3 className="font-display text-base font-bold text-[var(--admin-text)]">
             Administrative Audit Logs
-          </h2>
+          </h3>
           <AuditLogTable logs={logs} maxHeightClass="max-h-96" />
         </div>
       )}
