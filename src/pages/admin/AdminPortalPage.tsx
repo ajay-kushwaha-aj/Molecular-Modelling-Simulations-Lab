@@ -432,6 +432,7 @@ const EntityManager: React.FC<{
   const filtered = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase();
     return items.filter((item) => {
+      if (editing?.id && String(item.id) === String(editing.id)) return false;
       if (statusFilter !== 'all' && item.status !== statusFilter) return false;
       if (q) {
         const hay = `${item.title || ''} ${item.full_name || ''} ${item.name || ''} ${item.journal || ''} ${item.category || ''} ${item.email || ''} ${item.id || ''}`.toLowerCase();
@@ -439,7 +440,7 @@ const EntityManager: React.FC<{
       }
       return true;
     });
-  }, [items, deferredSearch, statusFilter]);
+  }, [items, deferredSearch, statusFilter, editing?.id]);
 
   const getTitle = (item: Record<string, unknown>) =>
     String(item.title || item.full_name || item.name || item.id);
@@ -768,6 +769,7 @@ const EntityManager: React.FC<{
                     'updated_at',
                     'updated_by',
                     'published_at',
+                    'status',
                     'show_in_notifications',
                     ...(entity === 'people' ? ['selected_publication_ids_json'] : []),
                   ].includes(k)
@@ -971,7 +973,17 @@ const EntityManager: React.FC<{
                     </div>
                   );
                 }
-                const isLong = key.includes('description') || key.includes('summary') || key.includes('background') || key.includes('introduction') || key.includes('purpose') || key.includes('relevance');
+                const isLong =
+                  key.includes('abstract') ||
+                  key.includes('full_content') ||
+                  key.includes('bio') ||
+                  key.includes('description') ||
+                  key.includes('summary') ||
+                  key.includes('background') ||
+                  key.includes('introduction') ||
+                  key.includes('purpose') ||
+                  key.includes('relevance');
+                const isLargeBox = key.includes('abstract') || key.includes('full_content');
                 return (
                   <div key={key} className={isLong ? 'md:col-span-2' : ''}>
                     <label className="block font-mono text-[10.5px] uppercase text-[var(--text-muted)] mb-1">
@@ -979,10 +991,10 @@ const EntityManager: React.FC<{
                     </label>
                     {isLong ? (
                       <textarea
-                        rows={3}
+                        rows={isLargeBox ? 6 : 3}
                         value={typeof val === 'string' ? val : JSON.stringify(val ?? '')}
                         onChange={(e) => setEditing({ ...editing, [key]: e.target.value })}
-                        className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm"
+                        className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm resize-y min-h-[96px]"
                       />
                     ) : (
                       <input

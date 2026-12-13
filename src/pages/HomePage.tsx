@@ -46,6 +46,7 @@ const METRIC_ICONS = [BookOpen, Award, FlaskConical, Landmark];
 export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }) => {
   const pageRef = useRef<HTMLDivElement | null>(null);
   const [isTickerPaused, setIsTickerPaused] = useState(false);
+  const [showAllAnnouncements, setShowAllAnnouncements] = useState(false);
   const {
     labIdentity: LAB_IDENTITY,
     heroMetrics: HERO_METRICS,
@@ -403,23 +404,34 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
         return (
           <section className="py-16 lg:py-20 border-t border-[var(--border-subtle)]">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div className="mb-8">
-                <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[var(--brand-secondary)]">
-                  <Bell className="h-3.5 w-3.5" strokeWidth={2} />
-                  <span>Laboratory Updates</span>
-                </span>
-                <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">
-                  Announcements
-                </h2>
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+                <div>
+                  <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[var(--brand-secondary)]">
+                    <Bell className="h-3.5 w-3.5" strokeWidth={2} />
+                    <span>Laboratory Updates</span>
+                  </span>
+                  <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">
+                    Announcements
+                  </h2>
+                </div>
+                {visibleAnnouncements.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllAnnouncements(true)}
+                    className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 font-mono text-xs font-semibold text-[var(--brand-primary)] hover:border-[var(--brand-secondary)] hover:text-[var(--brand-secondary)] transition-colors"
+                  >
+                    <span>View All Announcements ({visibleAnnouncements.length})</span>
+                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  </button>
+                )}
               </div>
 
               <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm overflow-hidden">
                 <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-band)]/60 px-4 sm:px-6 py-2.5 font-mono text-[11px] text-[var(--text-muted)]">
                   <span className="inline-flex items-center gap-2 font-semibold text-[var(--text-primary)]">
                     <span
-                      className={`h-2 w-2 rounded-full ${
-                        isTickerPaused ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'
-                      }`}
+                      className={`h-2 w-2 rounded-full ${isTickerPaused ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'
+                        }`}
                     />
                     <span>Live Announcements Ticker</span>
                   </span>
@@ -460,9 +472,9 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
                       style={
                         visibleAnnouncements.length > 1
                           ? ({
-                              '--notice-duration': `${tickerDurationSec}s`,
-                              animationPlayState: isTickerPaused ? 'paused' : undefined,
-                            } as React.CSSProperties)
+                            '--notice-duration': `${tickerDurationSec}s`,
+                            animationPlayState: isTickerPaused ? 'paused' : undefined,
+                          } as React.CSSProperties)
                           : undefined
                       }
                     >
@@ -472,6 +484,46 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
                 )}
               </div>
             </div>
+
+            {showAllAnnouncements && (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="all-announcements-title"
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 py-6 backdrop-blur-sm"
+                onClick={() => setShowAllAnnouncements(false)}
+              >
+                <div
+                  className="w-full max-w-3xl max-h-[85vh] flex flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl overflow-hidden"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-band)]/60 px-6 py-4">
+                    <div>
+                      <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--brand-secondary)]">
+                        Laboratory Updates
+                      </span>
+                      <h3
+                        id="all-announcements-title"
+                        className="font-display text-lg font-bold text-[var(--text-primary)]"
+                      >
+                        All Announcements ({visibleAnnouncements.length})
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowAllAnnouncements(false)}
+                      aria-label="Close announcements popup"
+                      className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    >
+                      Close ✕
+                    </button>
+                  </div>
+                  <div className="overflow-y-auto p-6 space-y-3">
+                    {visibleAnnouncements.map((item, idx) => renderNoticeCard(item, idx))}
+                  </div>
+                </div>
+              </div>
+            )}
           </section>
         );
       })()}

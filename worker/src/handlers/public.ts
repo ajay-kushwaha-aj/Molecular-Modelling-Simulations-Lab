@@ -30,7 +30,7 @@ export async function handlePublicBootstrap(
     env.DB.prepare("SELECT * FROM homepage_content WHERE id = 'default' AND status = 'published'").first<Record<string, unknown>>(),
     env.DB.prepare("SELECT * FROM research_pillars WHERE status = 'published' ORDER BY display_order ASC").all<Record<string, unknown>>(),
     env.DB.prepare("SELECT * FROM computational_methods WHERE status = 'published' ORDER BY display_order ASC").all<Record<string, unknown>>(),
-    env.DB.prepare("SELECT * FROM publications WHERE status = 'published' ORDER BY year DESC, citations DESC").all<Record<string, unknown>>(),
+    env.DB.prepare("SELECT * FROM publications WHERE status = 'published' ORDER BY year DESC, COALESCE(published_at, created_at) DESC, citations DESC").all<Record<string, unknown>>(),
     env.DB.prepare("SELECT * FROM people WHERE status = 'published' ORDER BY display_order ASC, full_name ASC").all<Record<string, unknown>>(),
     env.DB.prepare("SELECT * FROM projects WHERE status = 'published' ORDER BY display_order ASC").all<Record<string, unknown>>(),
     env.DB.prepare(

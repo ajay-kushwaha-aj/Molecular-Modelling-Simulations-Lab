@@ -96,7 +96,7 @@ export const Publications: React.FC = () => {
         return (b.year ?? 0) - (a.year ?? 0);
       }
       if ((b.year ?? 0) !== (a.year ?? 0)) return (b.year ?? 0) - (a.year ?? 0);
-      return b.citations - a.citations;
+      return 0;
     });
   }, [filter, selectedYear, sortMode, searchQuery]);
 
@@ -322,18 +322,22 @@ export const Publications: React.FC = () => {
 
                 {/* Clickable Title redirecting directly to the publication */}
                 <h3 className="font-display text-lg sm:text-xl font-bold text-[var(--text-primary)] leading-snug">
-                  <a
-                    href={pub.doiUrl ?? pub.scholarUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-[var(--brand-secondary)] transition-colors inline-flex items-baseline gap-1.5 group"
-                  >
+                  {pub.doiUrl || pub.scholarUrl ? (
+                    <a
+                      href={pub.doiUrl || pub.scholarUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-[var(--brand-secondary)] transition-colors inline-flex items-baseline gap-1.5 group"
+                    >
+                      <span>{pub.title}</span>
+                      <ArrowUpRight
+                        className="h-4 w-4 shrink-0 text-[var(--brand-secondary)] opacity-70 group-hover:opacity-100 transition-opacity translate-y-0.5"
+                        strokeWidth={1.75}
+                      />
+                    </a>
+                  ) : (
                     <span>{pub.title}</span>
-                    <ArrowUpRight
-                      className="h-4 w-4 shrink-0 text-[var(--brand-secondary)] opacity-70 group-hover:opacity-100 transition-opacity translate-y-0.5"
-                      strokeWidth={1.75}
-                    />
-                  </a>
+                  )}
                 </h3>
 
                 <p className="mt-2.5 text-sm text-[var(--text-muted)] leading-relaxed">
@@ -378,16 +382,18 @@ export const Publications: React.FC = () => {
                         <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
                       </a>
                     )}
-                    <a
-                      href={pub.scholarUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`View ${pub.title} on Google Scholar`}
-                      className="inline-flex items-center gap-1 font-mono text-xs font-medium text-[var(--brand-secondary)] hover:underline"
-                    >
-                      <span>View Publication</span>
-                      <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    </a>
+                    {pub.scholarUrl && (
+                      <a
+                        href={pub.scholarUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`View ${pub.title} on Google Scholar`}
+                        className="inline-flex items-center gap-1 font-mono text-xs font-medium text-[var(--brand-secondary)] hover:underline"
+                      >
+                        <span>Google Scholar</span>
+                        <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      </a>
+                    )}
                   </div>
                 </div>
               </motion.article>
