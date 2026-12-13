@@ -526,8 +526,19 @@ export const TeamPage: React.FC = () => {
                         {selectedMember.name}
                       </h2>
                       <p className="text-sm text-[var(--text-muted)]">
-                        {LAB_IDENTITY.labName} · {LAB_IDENTITY.institution}
+                        {selectedMember.department || LAB_IDENTITY.labName} ·{' '}
+                        {selectedMember.institution || LAB_IDENTITY.institution}
                       </p>
+                      {(selectedMember.officeRoom || selectedMember.labRoom) && (
+                        <p className="font-mono text-xs text-[var(--text-muted)]">
+                          {[
+                            selectedMember.officeRoom ? `Office: ${selectedMember.officeRoom}` : '',
+                            selectedMember.labRoom ? `Lab: ${selectedMember.labRoom}` : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -558,6 +569,25 @@ export const TeamPage: React.FC = () => {
                         {selectedMember.shortBio ??
                           'Profile biography pending verification from the scholar.'}
                       </p>
+                      {selectedMember.education && selectedMember.education.length > 0 && (
+                        <div className="pt-3 mt-3 border-t border-[var(--border-subtle)] space-y-2">
+                          <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+                            <GraduationCap className="h-4 w-4 text-[var(--brand-tertiary)]" strokeWidth={1.75} />
+                            <span>Education</span>
+                          </div>
+                          <ul className="space-y-1.5 text-sm text-[var(--text-muted)]">
+                            {selectedMember.education.map((edu, i) => (
+                              <li key={i} className="leading-relaxed">
+                                {typeof edu === 'string'
+                                  ? edu
+                                  : [edu.degree, edu.institution, edu.year ? `(${edu.year})` : '']
+                                      .filter(Boolean)
+                                      .join(' · ')}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                     </div>
 
                     <div className="lg:col-span-5 space-y-4">

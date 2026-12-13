@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import gsap from 'gsap';
@@ -16,6 +16,8 @@ import {
   GraduationCap,
   Landmark,
   Leaf,
+  Pause,
+  Play,
   Sparkles,
   Users,
 } from 'lucide-react';
@@ -43,6 +45,7 @@ const METRIC_ICONS = [BookOpen, Award, FlaskConical, Landmark];
 
 export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }) => {
   const pageRef = useRef<HTMLDivElement | null>(null);
+  const [isTickerPaused, setIsTickerPaused] = useState(false);
   const {
     labIdentity: LAB_IDENTITY,
     heroMetrics: HERO_METRICS,
@@ -349,9 +352,18 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
                     {item.tag}
                   </span>
                 </div>
-                <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                  {item.dateLabel}
-                </span>
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[var(--text-muted)]">
+                  {item.publishedAt ? (
+                    <span>Published: {item.publishedAt}</span>
+                  ) : item.dateLabel ? (
+                    <span>{item.dateLabel}</span>
+                  ) : null}
+                  {item.expiryDate && (
+                    <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[10px]">
+                      Valid till: {item.expiryDate}
+                    </span>
+                  )}
+                </div>
               </div>
 
               <h3 className="font-display text-base sm:text-lg font-bold text-[var(--text-primary)] leading-snug">
@@ -391,32 +403,47 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
         return (
           <section className="py-16 lg:py-20 border-t border-[var(--border-subtle)]">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-                <div>
-                  <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[var(--brand-secondary)]">
-                    <Bell className="h-3.5 w-3.5" strokeWidth={2} />
-                    <span>Lab Notice Board</span>
-                  </span>
-                  <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">
-                    Announcements, Events &amp; Courses
-                  </h2>
-                </div>
-                <Link
-                  to="/activities"
-                  className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-secondary)]"
-                >
-                  <span>Lab Activities &amp; Events</span>
-                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
-                </Link>
+              <div className="mb-8">
+                <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[var(--brand-secondary)]">
+                  <Bell className="h-3.5 w-3.5" strokeWidth={2} />
+                  <span>Laboratory Updates</span>
+                </span>
+                <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">
+                  Announcements
+                </h2>
               </div>
 
               <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm overflow-hidden">
                 <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-band)]/60 px-4 sm:px-6 py-2.5 font-mono text-[11px] text-[var(--text-muted)]">
                   <span className="inline-flex items-center gap-2 font-semibold text-[var(--text-primary)]">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        isTickerPaused ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'
+                      }`}
+                    />
                     <span>Live Announcements Ticker</span>
                   </span>
-                  <span>Hover to pause</span>
+                  <div className="relative group">
+                    <button
+                      type="button"
+                      onClick={() => setIsTickerPaused((prev) => !prev)}
+                      title={isTickerPaused ? 'Play' : 'Pause'}
+                      aria-label={isTickerPaused ? 'Resume announcements scrolling' : 'Pause announcements scrolling'}
+                      className="inline-flex items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-primary)] transition-colors hover:border-[var(--brand-secondary)] hover:text-[var(--brand-secondary)]"
+                    >
+                      {isTickerPaused ? (
+                        <Play className="h-3.5 w-3.5" strokeWidth={2} />
+                      ) : (
+                        <Pause className="h-3.5 w-3.5" strokeWidth={2} />
+                      )}
+                    </button>
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute right-full top-1/2 z-30 mr-2 -translate-y-1/2 whitespace-nowrap rounded-md bg-[var(--text-primary)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--bg-surface)] opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                    >
+                      {isTickerPaused ? 'Resume' : 'Pause'}
+                    </span>
+                  </div>
                 </div>
 
                 {visibleAnnouncements.length === 0 ? (
@@ -432,7 +459,10 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
                       className={visibleAnnouncements.length > 1 ? 'notice-ticker-track space-y-3 py-4' : 'space-y-3 py-4'}
                       style={
                         visibleAnnouncements.length > 1
-                          ? ({ '--notice-duration': `${tickerDurationSec}s` } as React.CSSProperties)
+                          ? ({
+                              '--notice-duration': `${tickerDurationSec}s`,
+                              animationPlayState: isTickerPaused ? 'paused' : undefined,
+                            } as React.CSSProperties)
                           : undefined
                       }
                     >
@@ -587,8 +617,8 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
                   {PHD_SCHOLARS.length <= 2
                     ? PHD_SCHOLARS.map((s) => s.name).join(' and ')
                     : `${PHD_SCHOLARS.slice(0, -1)
-                        .map((s) => s.name)
-                        .join(', ')}, and ${PHD_SCHOLARS[PHD_SCHOLARS.length - 1].name}`}
+                      .map((s) => s.name)
+                      .join(', ')}, and ${PHD_SCHOLARS[PHD_SCHOLARS.length - 1].name}`}
                 </strong>
                 .
               </p>

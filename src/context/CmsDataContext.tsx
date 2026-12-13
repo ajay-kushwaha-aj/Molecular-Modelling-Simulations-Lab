@@ -62,7 +62,7 @@ const DEFAULT_STATE: CmsState = {
   activities: LAB_ACTIVITIES,
   facultyProfile: FACULTY_PROFILE,
   socialLinks: SOCIAL_LINKS,
-  refresh: async () => {},
+  refresh: async () => { },
 };
 
 const CmsDataContext = createContext<CmsState>(DEFAULT_STATE);
@@ -104,68 +104,128 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setState((prev) => {
         const nextIdentity: LabIdentity = settings
           ? {
-              ...prev.labIdentity,
-              labName: String(settings.lab_name || prev.labIdentity.labName),
-              shortName: String(settings.short_name || prev.labIdentity.shortName),
-              piName: String(settings.pi_name || prev.labIdentity.piName),
-              designation: String(settings.designation || prev.labIdentity.designation),
-              department: String(settings.department || prev.labIdentity.department),
-              school: String(settings.school || prev.labIdentity.school),
-              institution: String(settings.institution || prev.labIdentity.institution),
-              cityStateCountry: String(
-                settings.city_state_country || prev.labIdentity.cityStateCountry
-              ),
-              email: String(settings.email || prev.labIdentity.email),
-              phone: String(settings.phone || prev.labIdentity.phone),
-              googleScholarUrl: String(
-                settings.google_scholar_url || prev.labIdentity.googleScholarUrl
-              ),
-              googleMapsUrl: String(settings.google_maps_url || prev.labIdentity.googleMapsUrl),
-              googleMapsEmbedUrl: String(
-                settings.google_maps_embed_url || prev.labIdentity.googleMapsEmbedUrl
-              ),
-            }
+            ...prev.labIdentity,
+            labName: String(settings.lab_name || prev.labIdentity.labName),
+            shortName: String(settings.short_name || prev.labIdentity.shortName),
+            piName: String(settings.pi_name || prev.labIdentity.piName),
+            designation: String(settings.designation || prev.labIdentity.designation),
+            department: String(settings.department || prev.labIdentity.department),
+            school: String(settings.school || prev.labIdentity.school),
+            institution: String(settings.institution || prev.labIdentity.institution),
+            cityStateCountry: String(
+              settings.city_state_country || prev.labIdentity.cityStateCountry
+            ),
+            email: String(settings.email || prev.labIdentity.email),
+            phone: String(settings.phone || prev.labIdentity.phone),
+            googleScholarUrl: String(
+              settings.google_scholar_url || prev.labIdentity.googleScholarUrl
+            ),
+            googleMapsUrl: String(settings.google_maps_url || prev.labIdentity.googleMapsUrl),
+            googleMapsEmbedUrl: String(
+              settings.google_maps_embed_url || prev.labIdentity.googleMapsEmbedUrl
+            ),
+          }
           : prev.labIdentity;
+
+        const parseFlexibleList = <T = string>(raw: unknown): T[] => {
+          if (!raw) return [];
+          if (Array.isArray(raw)) return raw as T[];
+          if (typeof raw === 'string') {
+            const trimmed = raw.trim();
+            if (!trimmed) return [];
+            try {
+              const parsed = JSON.parse(trimmed);
+              if (Array.isArray(parsed)) return parsed as T[];
+            } catch {
+              // Fallback for plain-text newline or comma-separated entries
+            }
+            return trimmed
+              .split(/\r?\n|,/)
+              .map((s) => s.trim())
+              .filter(Boolean) as unknown as T[];
+          }
+          return [];
+        };
 
         const nextScholars: Scholar[] = people
           ? people
-              .filter((p) => p.category !== 'PI' && p.category !== 'ALUMNI')
-              .map((p) => ({
+            .filter((p) => p.category !== 'PI' && p.category !== 'ALUMNI')
+            .map((p) => {
+              const academicLinks: Array<{ label: string; url: string }> = [];
+              if (p.orcid_url) academicLinks.push({ label: 'ORCID', url: String(p.orcid_url) });
+              if (p.google_scholar_url)
+                academicLinks.push({ label: 'Google Scholar', url: String(p.google_scholar_url) });
+              if (p.linkedin_url)
+                academicLinks.push({ label: 'LinkedIn', url: String(p.linkedin_url) });
+              if (p.website_url)
+                academicLinks.push({ label: 'Website', url: String(p.website_url) });
+
+              const interests = parseFlexibleList<string>(p.research_interests_json);
+              const education = parseFlexibleList<
+                { degree: string; institution: string; year?: string; thesis?: string } | string
+              >(p.education_json);
+
+              return {
                 id: String(p.id),
                 name: String(p.full_name),
                 role: String(p.role_title),
                 topic: String(p.research_topic || p.short_bio || ''),
                 photoUrl: p.photo_url ? String(p.photo_url) : undefined,
-              }))
+                email: p.email ? String(p.email) : undefined,
+                department: p.department ? String(p.department) : undefined,
+                institution: p.institution ? String(p.institution) : undefined,
+                officeRoom: p.office_room ? String(p.office_room) : undefined,
+                labRoom: p.lab_room ? String(p.lab_room) : undefined,
+                shortBio: p.short_bio ? String(p.short_bio) : undefined,
+                researchInterests: interests.length > 0 ? interests : undefined,
+                education: education.length > 0 ? education : undefined,
+                academicLinks: academicLinks.length > 0 ? academicLinks : undefined,
+              };
+            })
           : prev.phdScholars;
 
         const nextAlumni: AlumniMember[] = people
           ? people
-              .filter((p) => p.category === 'ALUMNI')
-              .map((p) => ({
-                id: String(p.id),
-                name: String(p.full_name),
-                degree: String(p.role_title),
-                period: String(p.office_room || ''),
-                currentRole: p.institution ? String(p.institution) : undefined,
-              }))
+            .filter((p) => p.category === 'ALUMNI')
+            .map((p) => ({
+              id: String(p.id),
+              name: String(p.full_name),
+              degree: String(p.role_title),
+              period: String(p.office_room || ''),
+              currentRole: p.institution ? String(p.institution) : undefined,
+            }))
           : prev.alumni;
 
         const LEGACY_SEEDED_PUB_NOTIFS = new Set(['notif-2026-bbrc', 'notif-2026-jpcc']);
 
+        const formatNoticeDate = (raw: unknown): string | undefined => {
+          if (!raw) return undefined;
+          const str = String(raw).trim();
+          if (!str) return undefined;
+          const parsed = new Date(str.includes('T') ? str : `${str}T00:00:00Z`);
+          if (Number.isNaN(parsed.getTime())) return str;
+          return parsed.toLocaleDateString('en-IN', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+          });
+        };
+
         const nextAnnouncements: LabNotification[] = announcements
           ? announcements
-              .filter((a) => !LEGACY_SEEDED_PUB_NOTIFS.has(String(a.id)))
-              .map((a) => ({
-                id: String(a.id),
-                tag: String(a.category || 'General Notice').trim() || 'General Notice',
-                dateLabel: String(a.date_label || ''),
-                title: String(a.title),
-                summary: String(a.summary),
-                isNew: Boolean(a.is_featured),
-                externalUrl: a.external_url ? String(a.external_url) : undefined,
-                to: a.internal_route ? String(a.internal_route) : undefined,
-              }))
+            .filter((a) => !LEGACY_SEEDED_PUB_NOTIFS.has(String(a.id)))
+            .map((a) => ({
+              id: String(a.id),
+              tag: String(a.category || 'General Notice').trim() || 'General Notice',
+              dateLabel: String(a.date_label || ''),
+              publishedAt: formatNoticeDate(a.publish_date || a.published_at || a.created_at),
+              expiryDate: formatNoticeDate(a.expiry_date),
+              title: String(a.title),
+              summary: String(a.summary),
+              isNew: Boolean(a.is_featured),
+              externalUrl: a.external_url ? String(a.external_url) : undefined,
+              to: a.internal_route ? String(a.internal_route) : undefined,
+            }))
           : prev.announcements;
 
         return {

@@ -409,12 +409,74 @@ const EntityManager: React.FC<{
   const getTitle = (item: Record<string, unknown>) =>
     String(item.title || item.full_name || item.name || item.id);
 
+  const formatJsonFieldAsPlainText = (raw: unknown, mode: 'lines' | 'comma'): string => {
+    if (raw === null || raw === undefined) return '';
+    if (typeof raw === 'string') {
+      const trimmed = raw.trim();
+      if (!trimmed.startsWith('[')) return raw;
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          return parsed
+            .map((entry) => {
+              if (typeof entry === 'string') return entry;
+              if (entry && typeof entry === 'object') {
+                const obj = entry as Record<string, unknown>;
+                return [obj.degree || obj.role, obj.institution, obj.year || obj.period]
+                  .filter(Boolean)
+                  .join(', ');
+              }
+              return String(entry ?? '');
+            })
+            .filter(Boolean)
+            .join(mode === 'comma' ? ', ' : '\n');
+        }
+      } catch {
+        return raw;
+      }
+    }
+    return String(raw);
+  };
+
+  const plainTextToJsonArray = (raw: unknown, mode: 'lines' | 'comma'): string => {
+    const str = String(raw ?? '').trim();
+    if (!str) return '[]';
+    if (str.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(str);
+        if (Array.isArray(parsed)) return JSON.stringify(parsed);
+      } catch {
+        // Fall through to plain text split
+      }
+    }
+    const parts = str
+      .split(mode === 'comma' ? /,/ : /\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return JSON.stringify(parts);
+  };
+
   const handleSave = async (e: React.FormEvent, targetStatus: 'draft' | 'published') => {
     e.preventDefault();
     if (!editing) return;
     try {
       const id = editing.id ? String(editing.id) : null;
-      await upsertAdminEntity(entity, id, { ...editing, status: targetStatus });
+      const payload: Record<string, unknown> = { ...editing, status: targetStatus };
+      if (entity === 'people') {
+        if ('education_json' in payload) {
+          payload.education_json = plainTextToJsonArray(payload.education_json, 'lines');
+        }
+        if ('research_interests_json' in payload) {
+          payload.research_interests_json = plainTextToJsonArray(payload.research_interests_json, 'comma');
+        }
+        if ('detailed_bio_json' in payload) {
+          payload.detailed_bio_json = plainTextToJsonArray(payload.detailed_bio_json, 'lines');
+        }
+        if ('experience_json' in payload) {
+          payload.experience_json = plainTextToJsonArray(payload.experience_json, 'lines');
+        }
+      }
+      await upsertAdminEntity(entity, id, payload);
       setEditing(null);
       await load();
       onNotify(`Saved ${entity} record as ${targetStatus}.`);
@@ -489,9 +551,19 @@ const EntityManager: React.FC<{
         category: 'PHD',
         full_name: '',
         role_title: 'Ph.D. Scholar',
+        department: 'Department of Systems and Computational Biology',
+        institution: 'University of Hyderabad',
         research_topic: '',
         short_bio: '',
+        education_json: '',
+        research_interests_json: '',
         email: '',
+        office_room: '',
+        lab_room: '',
+        orcid_url: '',
+        google_scholar_url: '',
+        linkedin_url: '',
+        website_url: '',
         photo_url: '',
         display_order: items.length + 1,
       };
@@ -526,7 +598,7 @@ const EntityManager: React.FC<{
       summary: '',
       category: 'Event',
       date_label: String(new Date().getFullYear()),
-      is_featured: 1,
+      is_featured: 0,
       external_url: '',
       internal_route: '',
       expiry_date: '',
@@ -609,6 +681,7 @@ const EntityManager: React.FC<{
                     'updated_by',
                     'published_at',
                     'show_in_notifications',
+                    ...(entity === 'people' ? ['selected_publication_ids_json'] : []),
                   ].includes(k)
               )
               .map((key) => {
@@ -628,6 +701,89 @@ const EntityManager: React.FC<{
                         folder={entity}
                         onChange={(nextUrl) => setEditing({ ...editing, [key]: nextUrl })}
                         onNotify={onNotify}
+                      />
+                    </div>
+                  );
+                }
+                if (entity === 'people' && key === 'category') {
+                  const peopleCategories = [
+                    { value: 'PHD', label: 'Ph.D. Scholar' },
+                    { value: 'POSTDOC', label: 'Postdoctoral Fellow' },
+                    { value: 'MSC', label: 'Master’s / Project Student' },
+                    { value: 'PROJECT_STAFF', label: 'Project Staff' },
+                    { value: 'ALUMNI', label: 'Alumni' },
+                    { value: 'PI', label: 'Principal Investigator' },
+                  ];
+                  return (
+                    <div key={key}>
+                      <label className="block font-mono text-[10.5px] uppercase text-[var(--text-muted)] mb-1">
+                        Member Category
+                      </label>
+                      <select
+                        value={String(val ?? 'PHD')}
+                        onChange={(e) => setEditing({ ...editing, [key]: e.target.value })}
+                        className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm"
+                      >
+                        {peopleCategories.map((c) => (
+                          <option key={c.value} value={c.value}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  );
+                }
+                if (
+                  entity === 'people' &&
+                  (key === 'education_json' ||
+                    key === 'research_interests_json' ||
+                    key === 'detailed_bio_json' ||
+                    key === 'experience_json')
+                ) {
+                  const isComma = key === 'research_interests_json';
+                  const humanLabel =
+                    key === 'education_json'
+                      ? 'Education (plain text, one degree per line)'
+                      : key === 'research_interests_json'
+                        ? 'Research Interests (comma-separated)'
+                        : key === 'detailed_bio_json'
+                          ? 'Detailed Biography (one paragraph per line)'
+                          : 'Experience (one role per line)';
+                  const placeholder =
+                    key === 'education_json'
+                      ? 'M.Sc. in Physics, University of Hyderabad (2022)\nB.Sc. in Physics, Calcutta University (2020)'
+                      : key === 'research_interests_json'
+                        ? 'Molecular Dynamics, Spider Silk, Enhanced Sampling'
+                        : '';
+                  const plainVal = formatJsonFieldAsPlainText(val, isComma ? 'comma' : 'lines');
+                  return (
+                    <div key={key} className="md:col-span-2">
+                      <label className="block font-mono text-[10.5px] uppercase text-[var(--text-muted)] mb-1">
+                        {humanLabel}
+                      </label>
+                      <textarea
+                        rows={isComma ? 2 : 3}
+                        value={plainVal}
+                        placeholder={placeholder}
+                        onChange={(e) => setEditing({ ...editing, [key]: e.target.value })}
+                        className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm"
+                      />
+                    </div>
+                  );
+                }
+                if (entity === 'announcements' && (key === 'expiry_date' || key === 'publish_date')) {
+                  return (
+                    <div key={key}>
+                      <label className="block font-mono text-[10.5px] uppercase text-[var(--text-muted)] mb-1">
+                        {key === 'expiry_date'
+                          ? 'Expiry Date (Optional — auto-hides after this date)'
+                          : 'Publish Date (Optional)'}
+                      </label>
+                      <input
+                        type="date"
+                        value={String(val ?? '').slice(0, 10)}
+                        onChange={(e) => setEditing({ ...editing, [key]: e.target.value })}
+                        className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm"
                       />
                     </div>
                   );

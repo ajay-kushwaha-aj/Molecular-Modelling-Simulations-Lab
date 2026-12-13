@@ -147,8 +147,13 @@ export interface Scholar {
   researchSummary?: string;
   photoUrl?: string;
   email?: string;
+  department?: string;
+  institution?: string;
+  officeRoom?: string;
+  labRoom?: string;
   shortBio?: string;
   researchInterests?: string[];
+  education?: Array<EducationItem | string>;
   academicLinks?: Array<{ label: string; url: string }>;
 }
 
@@ -165,6 +170,8 @@ export interface LabNotification {
   id: string;
   tag: NotificationTag;
   dateLabel: string;
+  publishedAt?: string;
+  expiryDate?: string;
   title: string;
   summary: string;
   isNew?: boolean;
