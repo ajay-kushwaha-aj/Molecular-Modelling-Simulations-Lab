@@ -139,7 +139,7 @@ export async function handlePublicBootstrap(
 
   return jsonResponse(payload, 200, {
     ...corsHeaders,
-    'Cache-Control': 'public, max-age=60, s-maxage=300',
+    'Cache-Control': 'no-store, must-revalidate',
   });
 }
 

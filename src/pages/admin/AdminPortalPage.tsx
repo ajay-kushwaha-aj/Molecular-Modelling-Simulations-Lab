@@ -24,10 +24,12 @@ import {
   Settings,
   Shield,
   Sparkles,
+  Trash2,
   Upload,
   Users,
 } from 'lucide-react';
 import {
+  deleteAdminEntity,
   fetchAdminDashboard,
   fetchAdminMe,
   fetchRevisions,
@@ -41,6 +43,7 @@ import {
   type DashboardPayload,
 } from '../../lib/cmsApi';
 import { SeoHead } from '../../components/common/SeoHead';
+import { useCmsData } from '../../context/CmsDataContext';
 import {
   AdminGovernancePanel,
   AdminMediaPanel,
@@ -333,6 +336,25 @@ export const AdminPortalPage: React.FC = () => {
                         // Ignore malformed JSON in legacy audit entries
                       }
                     }
+                    let formattedTime = act.created_at;
+                    try {
+                      const iso = act.created_at.includes('T')
+                        ? act.created_at
+                        : `${act.created_at.replace(' ', 'T')}Z`;
+                      const parsedDate = new Date(iso);
+                      if (!Number.isNaN(parsedDate.getTime())) {
+                        formattedTime = parsedDate.toLocaleString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          hour12: true,
+                        });
+                      }
+                    } catch {
+                      // Keep raw timestamp
+                    }
                     return (
                       <div
                         key={act.id}
@@ -344,7 +366,7 @@ export const AdminPortalPage: React.FC = () => {
                         </span>
                         <span className="text-[var(--text-muted)]">
                           {act.actor_email}
-                          {ipAddress ? ` · IP: ${ipAddress}` : ''} · {act.created_at}
+                          {ipAddress ? ` · IP: ${ipAddress}` : ''} · {formattedTime}
                         </span>
                       </div>
                     );
@@ -385,6 +407,10 @@ const EntityManager: React.FC<{
   const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft' | 'archived'>('all');
   const [editing, setEditing] = useState<Record<string, unknown> | null>(null);
   const [revisions, setRevisions] = useState<Array<Record<string, unknown>> | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Record<string, unknown> | null>(null);
+  const [deleteConfirmChecked, setDeleteConfirmChecked] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const { refresh: refreshPublicCms } = useCmsData();
 
   const load = useCallback(async () => {
     const res = await listAdminEntity(entity);
@@ -462,23 +488,25 @@ const EntityManager: React.FC<{
     try {
       const id = editing.id ? String(editing.id) : null;
       const payload: Record<string, unknown> = { ...editing, status: targetStatus };
-      if (entity === 'people') {
-        if ('education_json' in payload) {
-          payload.education_json = plainTextToJsonArray(payload.education_json, 'lines');
-        }
-        if ('research_interests_json' in payload) {
-          payload.research_interests_json = plainTextToJsonArray(payload.research_interests_json, 'comma');
-        }
-        if ('detailed_bio_json' in payload) {
-          payload.detailed_bio_json = plainTextToJsonArray(payload.detailed_bio_json, 'lines');
-        }
-        if ('experience_json' in payload) {
-          payload.experience_json = plainTextToJsonArray(payload.experience_json, 'lines');
+      const commaJsonKeys = new Set([
+        'authors_json',
+        'research_interests_json',
+        'related_themes_json',
+        'related_publication_ids_json',
+      ]);
+      for (const k of Object.keys(payload)) {
+        if (k.endsWith('_json')) {
+          const val = payload[k];
+          if (typeof val === 'string' && val.trim().startsWith('{')) {
+            // Preserve valid JSON objects as-is
+            continue;
+          }
+          payload[k] = plainTextToJsonArray(val, commaJsonKeys.has(k) ? 'comma' : 'lines');
         }
       }
       await upsertAdminEntity(entity, id, payload);
       setEditing(null);
-      await load();
+      await Promise.all([load(), refreshPublicCms()]);
       onNotify(`Saved ${entity} record as ${targetStatus}.`);
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Save failed.');
@@ -488,10 +516,31 @@ const EntityManager: React.FC<{
   const handleWorkflow = async (id: string, action: 'publish' | 'unpublish' | 'archive' | 'restore') => {
     try {
       await triggerWorkflowAction(entity, id, action);
-      await load();
+      await Promise.all([load(), refreshPublicCms()]);
       onNotify(`Action "${action}" completed.`);
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Action failed.');
+    }
+  };
+
+  const openDeleteModal = (item: Record<string, unknown>) => {
+    setDeleteTarget(item);
+    setDeleteConfirmChecked(false);
+    setDeleteConfirmText('');
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    if (!deleteConfirmChecked || deleteConfirmText.trim().toUpperCase() !== 'DELETE') return;
+    try {
+      await deleteAdminEntity(entity, String(deleteTarget.id));
+      setDeleteTarget(null);
+      setDeleteConfirmChecked(false);
+      setDeleteConfirmText('');
+      await Promise.all([load(), refreshPublicCms()]);
+      onNotify('Record permanently deleted.');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Delete failed.');
     }
   };
 
@@ -858,7 +907,30 @@ const EntityManager: React.FC<{
                     </div>
                   );
                 }
-                const isLong = key.includes('json') || key.includes('description') || key.includes('summary') || key.includes('background');
+                if (key.endsWith('_json')) {
+                  const isComma =
+                    key === 'authors_json' ||
+                    key === 'research_interests_json' ||
+                    key === 'related_themes_json' ||
+                    key === 'related_publication_ids_json';
+                  const cleanLabel = key.replace(/_json$/, '').replace(/_/g, ' ');
+                  const hint = isComma ? '(comma-separated)' : '(one item per line)';
+                  const plainVal = formatJsonFieldAsPlainText(val, isComma ? 'comma' : 'lines');
+                  return (
+                    <div key={key} className="md:col-span-2">
+                      <label className="block font-mono text-[10.5px] uppercase text-[var(--text-muted)] mb-1">
+                        {cleanLabel} {hint}
+                      </label>
+                      <textarea
+                        rows={isComma ? 2 : 3}
+                        value={plainVal}
+                        onChange={(e) => setEditing({ ...editing, [key]: e.target.value })}
+                        className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm"
+                      />
+                    </div>
+                  );
+                }
+                const isLong = key.includes('description') || key.includes('summary') || key.includes('background') || key.includes('introduction') || key.includes('purpose') || key.includes('relevance');
                 return (
                   <div key={key} className={isLong ? 'md:col-span-2' : ''}>
                     <label className="block font-mono text-[10.5px] uppercase text-[var(--text-muted)] mb-1">
@@ -869,7 +941,7 @@ const EntityManager: React.FC<{
                         rows={3}
                         value={typeof val === 'string' ? val : JSON.stringify(val ?? '')}
                         onChange={(e) => setEditing({ ...editing, [key]: e.target.value })}
-                        className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-xs font-mono"
+                        className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm"
                       />
                     ) : (
                       <input
@@ -967,6 +1039,74 @@ const EntityManager: React.FC<{
         </div>
       )}
 
+      {/* Double-Authentication Delete Confirmation Modal */}
+      {deleteTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-confirm-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-md rounded-2xl border-2 border-red-500/50 bg-[var(--bg-surface)] p-6 shadow-xl space-y-4">
+            <div className="space-y-1">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-red-600">
+                Double Authentication Required
+              </span>
+              <h3 id="delete-confirm-title" className="font-display text-lg font-bold text-[var(--text-primary)]">
+                Permanently Delete Record?
+              </h3>
+              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                You are about to permanently delete{' '}
+                <strong className="text-[var(--text-primary)]">{getTitle(deleteTarget)}</strong>. This
+                action removes it from the live database immediately.
+              </p>
+            </div>
+
+            <label className="flex items-start gap-2.5 cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3.5 py-2.5 text-xs">
+              <input
+                type="checkbox"
+                checked={deleteConfirmChecked}
+                onChange={(e) => setDeleteConfirmChecked(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-red-600"
+              />
+              <span>Step 1: I confirm I want to permanently delete this item.</span>
+            </label>
+
+            <div>
+              <label className="block font-mono text-[10.5px] uppercase text-[var(--text-muted)] mb-1">
+                Step 2: Type DELETE to confirm
+              </label>
+              <input
+                type="text"
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                placeholder="Type DELETE"
+                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 font-mono text-sm"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-xl border border-[var(--border-subtle)] px-4 py-2 font-mono text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={!deleteConfirmChecked || deleteConfirmText.trim().toUpperCase() !== 'DELETE'}
+                onClick={() => void handleConfirmDelete()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 font-mono text-xs font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Permanently Delete</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* List */}
       <div className="space-y-2.5">
         {filtered.map((item) => {
@@ -1037,10 +1177,20 @@ const EntityManager: React.FC<{
                   <button
                     type="button"
                     onClick={() => void handleWorkflow(id, 'archive')}
-                    className="rounded-lg border border-red-500/30 px-2.5 py-1 font-mono text-[11px] text-red-600"
+                    className="rounded-lg border border-amber-500/30 px-2.5 py-1 font-mono text-[11px] text-amber-700 dark:text-amber-300"
                   >
                     <Archive className="h-3 w-3 inline mr-1" />
                     Archive
+                  </button>
+                )}
+                {user.role === 'ADMIN' && (
+                  <button
+                    type="button"
+                    onClick={() => openDeleteModal(item)}
+                    className="rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-1 font-mono text-[11px] text-red-600 hover:bg-red-600 hover:text-white transition-colors"
+                  >
+                    <Trash2 className="h-3 w-3 inline mr-1" />
+                    Delete
                   </button>
                 )}
               </div>

@@ -747,6 +747,34 @@ export async function handleWorkflowAction(
   return jsonResponse({ item: updated }, 200, corsHeaders);
 }
 
+export async function handleDeleteEntity(
+  entity: string,
+  id: string,
+  user: AuthUser,
+  env: Env,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  const table = ENTITY_TABLES[entity];
+  if (!table) return errorResponse('Unknown content entity', 404, corsHeaders);
+
+  if (user.role !== 'ADMIN') {
+    return errorResponse('Only Principal Investigator (ADMIN) can permanently delete records.', 403, corsHeaders);
+  }
+
+  const existing = await env.DB.prepare(`SELECT * FROM ${table} WHERE id = ?`).bind(id).first();
+  if (!existing) return errorResponse('Record not found', 404, corsHeaders);
+
+  await recordRevision(env.DB, table, id, existing, user.email, 'Deleted record permanently');
+  await env.DB.prepare(`DELETE FROM ${table} WHERE id = ?`).bind(id).run();
+
+  if (entity === 'publications') {
+    await env.DB.prepare('DELETE FROM announcements WHERE id = ?').bind(`pub-notif-${id}`).run();
+  }
+
+  await recordAudit(env.DB, user, 'DELETE', entity, id);
+  return jsonResponse({ ok: true, id }, 200, corsHeaders);
+}
+
 export async function handleMediaUpload(
   request: Request,
   user: AuthUser,

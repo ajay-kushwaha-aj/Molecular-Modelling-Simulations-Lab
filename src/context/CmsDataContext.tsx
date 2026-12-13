@@ -164,12 +164,15 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
               const education = parseFlexibleList<
                 { degree: string; institution: string; year?: string; thesis?: string } | string
               >(p.education_json);
+              const detailedBioParas = parseFlexibleList<string>(p.detailed_bio_json);
 
               return {
                 id: String(p.id),
                 name: String(p.full_name),
                 role: String(p.role_title),
                 topic: String(p.research_topic || p.short_bio || ''),
+                researchSummary:
+                  detailedBioParas.length > 0 ? detailedBioParas.join('\n\n') : undefined,
                 photoUrl: p.photo_url ? String(p.photo_url) : undefined,
                 email: p.email ? String(p.email) : undefined,
                 department: p.department ? String(p.department) : undefined,

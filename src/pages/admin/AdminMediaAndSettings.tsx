@@ -207,6 +207,247 @@ export const AdminMediaPanel: React.FC<{ onNotify: (msg: string) => void }> = ({
   );
 };
 
+function formatLogTimestamp(raw: unknown): string {
+  const str = String(raw ?? '').trim();
+  if (!str) return '';
+  const iso = str.includes('T') ? str : `${str.replace(' ', 'T')}Z`;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return str;
+  return d.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+}
+
+function extractIpFromAudit(detailsJson: unknown): string | null {
+  if (!detailsJson) return null;
+  try {
+    const parsed =
+      typeof detailsJson === 'string'
+        ? (JSON.parse(detailsJson) as { ip?: unknown })
+        : (detailsJson as { ip?: unknown });
+    return typeof parsed?.ip === 'string' && parsed.ip ? parsed.ip : null;
+  } catch {
+    return null;
+  }
+}
+
+const SINGLETON_ARRAY_TEMPLATES: Record<string, Record<string, unknown>> = {
+  social_links_json: { label: '', url: '' },
+  nav_items_json: { label: '', path: '/' },
+  metrics_json: { label: '', value: '', detail: '' },
+  sections_config_json: { id: '', label: '', visible: true, order: 1 },
+  opportunity_tracks_json: { status: 'Enquiries Welcome', title: '', description: '' },
+};
+
+const StructuredJsonGuiField: React.FC<{
+  fieldKey: string;
+  value: unknown;
+  onChange: (nextJsonString: string) => void;
+}> = ({ fieldKey, value, onChange }) => {
+  const humanTitle = fieldKey.replace(/_json$/, '').replace(/_/g, ' ');
+  let parsed: unknown = null;
+  if (typeof value === 'string' && value.trim()) {
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      parsed = null;
+    }
+  } else if (value && typeof value === 'object') {
+    parsed = value;
+  }
+
+  // 1. Array of strings -> clean "one per line" plain text box
+  if (Array.isArray(parsed) && (parsed.length === 0 || typeof parsed[0] === 'string')) {
+    const template = SINGLETON_ARRAY_TEMPLATES[fieldKey];
+    if (parsed.length === 0 && template) {
+      parsed = [];
+    } else {
+      const linesText = (parsed as unknown[]).map((x) => String(x ?? '')).join('\n');
+      return (
+        <div className="md:col-span-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/50 p-4 space-y-2">
+          <label className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+            {humanTitle} (one item per line)
+          </label>
+          <textarea
+            rows={Math.min(6, Math.max(3, parsed.length + 1))}
+            value={linesText}
+            onChange={(e) => {
+              const items = e.target.value
+                .split(/\r?\n/)
+                .map((s) => s.trim())
+                .filter(Boolean);
+              onChange(JSON.stringify(items));
+            }}
+            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)]"
+          />
+        </div>
+      );
+    }
+  }
+
+  // 2. Array of objects -> Graphical card rows with Add & Remove buttons
+  if (Array.isArray(parsed)) {
+    const rows = parsed as Array<Record<string, unknown>>;
+    const template =
+      SINGLETON_ARRAY_TEMPLATES[fieldKey] ||
+      (rows[0]
+        ? Object.fromEntries(Object.keys(rows[0]).map((k) => [k, typeof rows[0][k] === 'boolean' ? true : '']))
+        : { title: '', description: '' });
+
+    const updateRows = (nextRows: Array<Record<string, unknown>>) => {
+      onChange(JSON.stringify(nextRows));
+    };
+
+    return (
+      <div className="md:col-span-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/50 p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+            {humanTitle}
+          </span>
+          <button
+            type="button"
+            onClick={() => updateRows([...rows, { ...template }])}
+            className="inline-flex items-center gap-1 rounded-lg bg-[var(--brand-primary)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--bg-surface)]"
+          >
+            <Plus className="h-3 w-3" />
+            <span>Add Item</span>
+          </button>
+        </div>
+        {rows.length === 0 ? (
+          <p className="text-xs text-[var(--text-muted)]">No items yet. Click &ldquo;Add Item&rdquo; to create one.</p>
+        ) : (
+          <div className="space-y-3">
+            {rows.map((row, idx) => (
+              <div
+                key={idx}
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 space-y-2.5"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[10px] font-semibold uppercase text-[var(--text-muted)]">
+                    Item #{idx + 1}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => updateRows(rows.filter((_, i) => i !== idx))}
+                    className="inline-flex items-center gap-1 rounded-lg border border-red-500/30 px-2 py-0.5 font-mono text-[10px] text-red-600 hover:bg-red-500/10"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    <span>Remove</span>
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {Object.keys(row).map((prop) => {
+                    const propVal = row[prop];
+                    if (typeof propVal === 'boolean') {
+                      return (
+                        <label key={prop} className="inline-flex items-center gap-2 text-xs font-medium pt-1">
+                          <input
+                            type="checkbox"
+                            checked={propVal}
+                            onChange={(e) => {
+                              const next = [...rows];
+                              next[idx] = { ...row, [prop]: e.target.checked };
+                              updateRows(next);
+                            }}
+                            className="h-4 w-4 accent-[var(--brand-primary)]"
+                          />
+                          <span className="capitalize">{prop.replace(/_/g, ' ')}</span>
+                        </label>
+                      );
+                    }
+                    const isWide = prop === 'description' || String(propVal ?? '').length > 60;
+                    return (
+                      <div key={prop} className={isWide ? 'sm:col-span-2' : ''}>
+                        <label className="block font-mono text-[10px] uppercase text-[var(--text-muted)] mb-1">
+                          {prop.replace(/_/g, ' ')}
+                        </label>
+                        {isWide ? (
+                          <textarea
+                            rows={2}
+                            value={String(propVal ?? '')}
+                            onChange={(e) => {
+                              const next = [...rows];
+                              next[idx] = { ...row, [prop]: e.target.value };
+                              updateRows(next);
+                            }}
+                            className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-2.5 py-1.5 text-xs"
+                          />
+                        ) : (
+                          <input
+                            type="text"
+                            value={String(propVal ?? '')}
+                            onChange={(e) => {
+                              const next = [...rows];
+                              next[idx] = { ...row, [prop]: e.target.value };
+                              updateRows(next);
+                            }}
+                            className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-2.5 py-1.5 text-xs"
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // 3. Key-value object -> Clean grid of labeled inputs
+  if (parsed && typeof parsed === 'object') {
+    const obj = parsed as Record<string, unknown>;
+    return (
+      <div className="md:col-span-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/50 p-4 space-y-3">
+        <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+          {humanTitle}
+        </span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          {Object.keys(obj).map((prop) => (
+            <div key={prop}>
+              <label className="block font-mono text-[10px] uppercase text-[var(--text-muted)] mb-1">
+                {prop.replace(/([A-Z])/g, ' $1').replace(/_/g, ' ')}
+              </label>
+              <input
+                type={typeof obj[prop] === 'number' ? 'number' : 'text'}
+                value={String(obj[prop] ?? '')}
+                onChange={(e) => {
+                  const nextVal =
+                    typeof obj[prop] === 'number' ? Number(e.target.value || 0) : e.target.value;
+                  onChange(JSON.stringify({ ...obj, [prop]: nextVal }));
+                }}
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs"
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // 4. Fallback plain text
+  return (
+    <div className="md:col-span-2">
+      <label className="block font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+        {humanTitle}
+      </label>
+      <textarea
+        rows={3}
+        value={String(value ?? '')}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm text-[var(--text-primary)]"
+      />
+    </div>
+  );
+};
+
 export const AdminSingletonEditor: React.FC<{
   target: 'homepage' | 'settings' | 'contact';
   onNotify: (msg: string) => void;
@@ -261,8 +502,32 @@ export const AdminSingletonEditor: React.FC<{
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {editableKeys.map((key) => {
           const val = form[key];
+          if (key.endsWith('_json')) {
+            return (
+              <StructuredJsonGuiField
+                key={key}
+                fieldKey={key}
+                value={val}
+                onChange={(nextJson) => setForm({ ...form, [key]: nextJson })}
+              />
+            );
+          }
+          if (key === 'show_contact_form') {
+            return (
+              <div key={key} className="md:col-span-2">
+                <label className="inline-flex items-center gap-2.5 cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3.5 py-2.5 text-xs font-medium">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(val)}
+                    onChange={(e) => setForm({ ...form, [key]: e.target.checked ? 1 : 0 })}
+                    className="h-4 w-4 accent-[var(--brand-primary)]"
+                  />
+                  <span>Show Contact &amp; Enquiry Form on Public Contact Page</span>
+                </label>
+              </div>
+            );
+          }
           const isLong =
-            key.includes('json') ||
             key.includes('description') ||
             key.includes('disclaimer') ||
             String(val ?? '').length > 90;
@@ -273,10 +538,10 @@ export const AdminSingletonEditor: React.FC<{
               </label>
               {isLong ? (
                 <textarea
-                  rows={key.includes('json') ? 4 : 2}
+                  rows={2}
                   value={String(val ?? '')}
                   onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 font-mono text-xs text-[var(--text-primary)]"
+                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm text-[var(--text-primary)]"
                 />
               ) : (
                 <input
@@ -468,21 +733,25 @@ export const AdminGovernancePanel: React.FC<{
           <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
             Administrative Audit Logs
           </h2>
-          <div className="max-h-72 overflow-y-auto space-y-1.5 font-mono text-[11px]">
-            {logs.map((log) => (
-              <div
-                key={String(log.id)}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)]/60 px-3 py-1.5"
-              >
-                <span>
-                  <strong>{String(log.action)}</strong> · {String(log.entity_type || '')}{' '}
-                  {String(log.entity_id || '')}
-                </span>
-                <span className="text-[var(--text-muted)]">
-                  {String(log.actor_email)} · {String(log.created_at)}
-                </span>
-              </div>
-            ))}
+          <div className="max-h-80 overflow-y-auto space-y-1.5 font-mono text-[11px]">
+            {logs.map((log) => {
+              const ip = extractIpFromAudit(log.details_json);
+              return (
+                <div
+                  key={String(log.id)}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)]/60 px-3 py-2"
+                >
+                  <span>
+                    <strong>{String(log.action)}</strong> · {String(log.entity_type || 'system')}{' '}
+                    {String(log.entity_id || '')}
+                  </span>
+                  <span className="text-[var(--text-muted)]">
+                    {String(log.actor_email)}
+                    {ip ? ` · IP: ${ip}` : ''} · {formatLogTimestamp(log.created_at)}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

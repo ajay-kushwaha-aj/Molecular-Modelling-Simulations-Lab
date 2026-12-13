@@ -10,6 +10,7 @@ import {
 import {
   handleAdminDashboard,
   handleBackupExport,
+  handleDeleteEntity,
   handleGetSingleton,
   handleListEntity,
   handleMediaUpload,
@@ -589,6 +590,9 @@ export default {
           if (segments.length === 2 && request.method === 'PUT') {
             const body = (await request.json()) as Record<string, unknown>;
             return await handleUpsertEntity(entity, id, body, user, env, cors);
+          }
+          if (segments.length === 2 && request.method === 'DELETE') {
+            return await handleDeleteEntity(entity, id, user, env, cors);
           }
           if (
             segments.length === 3 &&

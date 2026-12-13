@@ -80,7 +80,9 @@ export function resolveMediaUrl(url: string | null | undefined): string {
 
 export async function fetchPublicBootstrap(): Promise<Record<string, unknown> | null> {
   if (!API_BASE) return null;
-  return apiFetch<Record<string, unknown>>('/api/public/bootstrap');
+  return apiFetch<Record<string, unknown>>('/api/public/bootstrap', {
+    cache: 'no-store',
+  });
 }
 
 export async function loginWithGoogle(
@@ -137,6 +139,16 @@ export async function triggerWorkflowAction(
   return apiFetch<{ item: Record<string, unknown> }>(
     `/api/admin/content/${entity}/${id}/${action}`,
     { method: 'POST' }
+  );
+}
+
+export async function deleteAdminEntity(
+  entity: string,
+  id: string
+): Promise<{ ok: boolean; id: string }> {
+  return apiFetch<{ ok: boolean; id: string }>(
+    `/api/admin/content/${entity}/${id}`,
+    { method: 'DELETE' }
   );
 }
 
