@@ -10,7 +10,7 @@ run_worker_first = ["/api/*"]
 [vars]
 ENVIRONMENT = "production"
 # Comma-separated bootstrap allowlist of authorized Google emails (in addition to admin_users table)
-ADMIN_ALLOWLIST_EMAILS = "moumitasaharay@uohyd.ac.in"
+ADMIN_ALLOWLIST_EMAILS = "moumitasaharay@uohyd.ac.in,ajaykushwahaa.aj@gmail.com"
 # Set ALLOWED_ORIGIN to your live Worker URL (comma-separated if multiple)
 ALLOWED_ORIGIN = "https://molecular-modelling-simulations-lab.workers.dev"
 
