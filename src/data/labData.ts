@@ -159,12 +159,15 @@ export interface AlumniMember {
   currentAffiliation?: string;
 }
 
+export type NotificationTag = string;
+
 export interface LabNotification {
   id: string;
-  tag: 'Grant' | 'Publication' | 'Opportunity';
+  tag: NotificationTag;
   dateLabel: string;
   title: string;
   summary: string;
+  isNew?: boolean;
   to?: string;
   externalUrl?: string;
 }
@@ -1287,42 +1290,42 @@ export const VISUALIZATION_GALLERY: VisualizationGalleryItem[] = [
 
 export const LAB_NOTIFICATIONS: LabNotification[] = [
   {
-    id: 'notif-2026-bbrc',
-    tag: 'Publication',
-    dateLabel: '2026',
-    title: 'New Paper in Biochemical and Biophysical Research Communications',
+    id: 'notif-openings',
+    tag: 'Opportunity',
+    dateLabel: 'Open',
+    isNew: true,
+    title: "Prospective Ph.D. & Master's Thesis Researchers",
     summary:
-      'A. Kumari & M. Saharay — "Molecular mechanisms governing antibiotic transport in spider silk-riboflavin hydrogels" (BBRC, 153875).',
-    externalUrl:
-      'https://scholar.google.com/citations?view_op=view_citation&hl=en&user=plnN8WAAAAAJ&cstart=20&pagesize=80&citation_for_view=plnN8WAAAAAJ:IWHjjKOFINEC',
-  },
-  {
-    id: 'notif-2026-jpcc',
-    tag: 'Publication',
-    dateLabel: '2026',
-    title: 'New Paper in The Journal of Physical Chemistry C',
-    summary:
-      'A. Kumari & M. Saharay — "Bioinspired Spider Silk Hydrogels and Xerogels with Programmable Mechanical Properties: Molecular Dynamics Simulations Study".',
-    externalUrl:
-      'https://scholar.google.com/citations?view_op=view_citation&hl=en&user=plnN8WAAAAAJ&cstart=20&pagesize=80&citation_for_view=plnN8WAAAAAJ:qUcmZB5y_30C',
+      'Applications and inquiries are welcome from qualified candidates interested in molecular dynamics, enhanced sampling, and computational biomaterials.',
+    to: '/contact',
   },
   {
     id: 'notif-csir-grant',
     tag: 'Grant',
     dateLabel: '2025–2028',
+    isNew: true,
     title: 'Active CSIR Sponsored Research Grant (₹26,00,000)',
     summary:
       'Ongoing project on "Computational Approach to Produce Smart Materials from Spider Silk Protein", led by Dr. Moumita Saharay (PI).',
     to: '/research',
   },
   {
-    id: 'notif-openings',
-    tag: 'Opportunity',
-    dateLabel: 'Open',
-    title: "Prospective Ph.D. & Master's Thesis Researchers",
+    id: 'notif-md-workshop',
+    tag: 'Course',
+    dateLabel: 'Academic Session',
+    title: 'Computational Biophysics & Molecular Dynamics Training',
     summary:
-      'Applications and inquiries are welcome from qualified candidates interested in molecular dynamics, enhanced sampling, and computational biomaterials.',
-    to: '/contact',
+      'Hands-on guidance in GROMACS, NAMD, LAMMPS, and enhanced sampling workflows for incoming lab trainees and project students.',
+    to: '/research',
+  },
+  {
+    id: 'notif-lab-seminars',
+    tag: 'Event',
+    dateLabel: 'Ongoing',
+    title: 'Departmental Seminars & Group Research Meetings',
+    summary:
+      'Regular journal club discussions and computational modelling presentations at the Department of Systems and Computational Biology, UoH.',
+    to: '/activities',
   },
 ];
 

@@ -30,6 +30,7 @@ import {
 import {
   checkLoginRateLimit,
   clearLoginAttempts,
+  getClientIp,
   getClientIpHash,
   recordFailedLogin,
   recordSecurityEvent,
@@ -169,7 +170,9 @@ export default {
         };
 
         const cookieHeader = await createSessionCookie(authUser, env, isHttps);
-        await recordAudit(env.DB, authUser, 'LOGIN', 'auth', authUser.id);
+        await recordAudit(env.DB, authUser, 'LOGIN', 'auth', authUser.id, {
+          ip: getClientIp(request),
+        });
 
         return jsonResponse({ user: authUser }, 200, {
           ...noStoreHeaders,
@@ -185,7 +188,9 @@ export default {
           await env.DB.prepare('DELETE FROM auth_sessions WHERE id = ?').bind(sessionId).run();
         }
         if (user) {
-          await recordAudit(env.DB, user, 'LOGOUT', 'auth', user.id);
+          await recordAudit(env.DB, user, 'LOGOUT', 'auth', user.id, {
+            ip: getClientIp(request),
+          });
         }
         return jsonResponse({ ok: true }, 200, {
           ...cors,

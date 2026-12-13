@@ -151,21 +151,21 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
               }))
           : prev.alumni;
 
+        const LEGACY_SEEDED_PUB_NOTIFS = new Set(['notif-2026-bbrc', 'notif-2026-jpcc']);
+
         const nextAnnouncements: LabNotification[] = announcements
-          ? announcements.map((a) => ({
-              id: String(a.id),
-              tag:
-                String(a.category || '').includes('Publication')
-                  ? 'Publication'
-                  : String(a.category || '').includes('Opportunity')
-                    ? 'Opportunity'
-                    : 'Grant',
-              dateLabel: String(a.date_label || ''),
-              title: String(a.title),
-              summary: String(a.summary),
-              externalUrl: a.external_url ? String(a.external_url) : undefined,
-              to: a.internal_route ? String(a.internal_route) : undefined,
-            }))
+          ? announcements
+              .filter((a) => !LEGACY_SEEDED_PUB_NOTIFS.has(String(a.id)))
+              .map((a) => ({
+                id: String(a.id),
+                tag: String(a.category || 'General Notice').trim() || 'General Notice',
+                dateLabel: String(a.date_label || ''),
+                title: String(a.title),
+                summary: String(a.summary),
+                isNew: Boolean(a.is_featured),
+                externalUrl: a.external_url ? String(a.external_url) : undefined,
+                to: a.internal_route ? String(a.internal_route) : undefined,
+              }))
           : prev.announcements;
 
         return {

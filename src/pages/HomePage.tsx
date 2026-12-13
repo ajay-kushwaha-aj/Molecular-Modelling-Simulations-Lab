@@ -10,9 +10,10 @@ import {
   Award,
   Bell,
   BookOpen,
+  Calendar,
   Droplets,
-  FileText,
   FlaskConical,
+  GraduationCap,
   Landmark,
   Leaf,
   Sparkles,
@@ -292,97 +293,158 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
         </div>
       </section>
 
-      {/* 3. Lab Notifications & Announcements */}
-      <section className="py-16 lg:py-20 border-t border-[var(--border-subtle)]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div>
-              <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[var(--brand-secondary)]">
-                <Bell className="h-3.5 w-3.5" strokeWidth={2} />
-                <span>Lab Notifications</span>
-              </span>
-              <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">
-                Latest Announcements &amp; Updates
-              </h2>
-            </div>
-            <Link
-              to="/publications"
-              className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-secondary)]"
+      {/* 3. Lab Notifications & Announcements (Live Scrolling Notice Board) */}
+      {(() => {
+        const visibleAnnouncements = LAB_NOTIFICATIONS;
+        const tickerItems =
+          visibleAnnouncements.length > 1
+            ? [...visibleAnnouncements, ...visibleAnnouncements]
+            : visibleAnnouncements;
+        const tickerDurationSec = Math.max(18, visibleAnnouncements.length * 6);
+
+        const renderNoticeCard = (item: (typeof visibleAnnouncements)[number], idx: number) => {
+          const tagLower = item.tag.toLowerCase();
+          const badgeColor =
+            tagLower.includes('publication')
+              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+              : tagLower.includes('course')
+                ? 'border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300'
+                : tagLower.includes('event') || tagLower.includes('workshop') || tagLower.includes('seminar')
+                  ? 'border-indigo-500/40 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300'
+                  : tagLower.includes('grant') || tagLower.includes('opportunity') || tagLower.includes('award')
+                    ? 'border-[var(--brand-tertiary)]/40 bg-[var(--brand-tertiary)]/10 text-[var(--brand-tertiary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-band)] text-[var(--brand-secondary)]';
+          const NotifIcon =
+            tagLower.includes('publication')
+              ? BookOpen
+              : tagLower.includes('course')
+                ? GraduationCap
+                : tagLower.includes('event') || tagLower.includes('workshop') || tagLower.includes('seminar')
+                  ? Calendar
+                  : tagLower.includes('grant') || tagLower.includes('award')
+                    ? Award
+                    : tagLower.includes('opportunity')
+                      ? Sparkles
+                      : Bell;
+
+          return (
+            <article
+              key={`${item.id}-${idx}`}
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/70 p-4 sm:p-5 transition-colors hover:border-[var(--brand-secondary)]/50"
             >
-              <span>All Publications</span>
-              <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
-            </Link>
-          </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div className="inline-flex flex-wrap items-center gap-2">
+                  {item.isNew && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
+                      <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+                      <span>NEW</span>
+                    </span>
+                  )}
+                  <span className="text-[var(--brand-secondary)]">
+                    <NotifIcon className="h-4 w-4" strokeWidth={2} />
+                  </span>
+                  <span
+                    className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${badgeColor}`}
+                  >
+                    {item.tag}
+                  </span>
+                </div>
+                <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                  {item.dateLabel}
+                </span>
+              </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {LAB_NOTIFICATIONS.map((item) => {
-              const badgeColor =
-                item.tag === 'Grant' || item.tag === 'Opportunity'
-                  ? 'border-[var(--brand-tertiary)]/40 bg-[var(--brand-tertiary)]/10 text-[var(--brand-tertiary)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-band)] text-[var(--brand-secondary)]';
-              const NotifIcon =
-                item.tag === 'Grant'
-                  ? Award
-                  : item.tag === 'Opportunity'
-                    ? Sparkles
-                    : FileText;
+              <h3 className="font-display text-base sm:text-lg font-bold text-[var(--text-primary)] leading-snug">
+                {item.title}
+              </h3>
+              <p className="mt-1.5 text-sm text-[var(--text-muted)] leading-relaxed">
+                {item.summary}
+              </p>
 
-              return (
-                <article
-                  key={item.id}
-                  className="scientific-card group rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4"
+              {(item.externalUrl || item.to) && (
+                <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)]/70">
+                  {item.externalUrl ? (
+                    <a
+                      href={item.externalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--brand-secondary)] hover:underline"
+                    >
+                      <span>Open Notice</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    </a>
+                  ) : item.to ? (
+                    <Link
+                      to={item.to}
+                      className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-secondary)]"
+                    >
+                      <span>View Details</span>
+                      <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    </Link>
+                  ) : null}
+                </div>
+              )}
+            </article>
+          );
+        };
+
+        return (
+          <section className="py-16 lg:py-20 border-t border-[var(--border-subtle)]">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+                <div>
+                  <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[var(--brand-secondary)]">
+                    <Bell className="h-3.5 w-3.5" strokeWidth={2} />
+                    <span>Lab Notice Board</span>
+                  </span>
+                  <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">
+                    Announcements, Events &amp; Courses
+                  </h2>
+                </div>
+                <Link
+                  to="/activities"
+                  className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-secondary)]"
                 >
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                      <div className="inline-flex items-center gap-2">
-                        <span className="text-[var(--brand-secondary)] transition-transform duration-200 group-hover:scale-110">
-                          <NotifIcon className="h-4 w-4" strokeWidth={2} />
-                        </span>
-                        <span
-                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${badgeColor}`}
-                        >
-                          {item.tag}
-                        </span>
-                      </div>
-                      <span className="font-mono text-[11px] text-[var(--text-muted)]">
-                        {item.dateLabel}
-                      </span>
-                    </div>
-                    <h3 className="font-display text-base sm:text-lg font-bold text-[var(--text-primary)] leading-snug">
-                      {item.title}
-                    </h3>
-                    <p className="mt-2 text-sm text-[var(--text-muted)] leading-relaxed">
-                      {item.summary}
-                    </p>
-                  </div>
+                  <span>Lab Activities &amp; Events</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+                </Link>
+              </div>
 
-                  <div className="pt-3 border-t border-[var(--border-subtle)]">
-                    {item.externalUrl ? (
-                      <a
-                        href={item.externalUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--brand-secondary)] hover:underline"
-                      >
-                        <span>Read Paper</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      </a>
-                    ) : item.to ? (
-                      <Link
-                        to={item.to}
-                        className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-secondary)]"
-                      >
-                        <span>View Details</span>
-                        <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      </Link>
-                    ) : null}
+              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm overflow-hidden">
+                <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-band)]/60 px-4 sm:px-6 py-2.5 font-mono text-[11px] text-[var(--text-muted)]">
+                  <span className="inline-flex items-center gap-2 font-semibold text-[var(--text-primary)]">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span>Live Announcements Ticker</span>
+                  </span>
+                  <span>Hover to pause</span>
+                </div>
+
+                {visibleAnnouncements.length === 0 ? (
+                  <div className="p-8 text-center text-sm text-[var(--text-muted)]">
+                    No active announcements at the moment.
                   </div>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+                ) : (
+                  <div className="notice-ticker-viewport relative h-[360px] sm:h-[400px] overflow-hidden px-4 sm:px-6">
+                    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-6 bg-gradient-to-b from-[var(--bg-surface)] to-transparent" />
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-8 bg-gradient-to-t from-[var(--bg-surface)] to-transparent" />
+
+                    <div
+                      className={visibleAnnouncements.length > 1 ? 'notice-ticker-track space-y-3 py-4' : 'space-y-3 py-4'}
+                      style={
+                        visibleAnnouncements.length > 1
+                          ? ({ '--notice-duration': `${tickerDurationSec}s` } as React.CSSProperties)
+                          : undefined
+                      }
+                    >
+                      {tickerItems.map((item, idx) => renderNoticeCard(item, idx))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
 
       {/* 4. Editorial Spotlight: Latest Publication & Active Grant */}
       <section className="py-20 lg:py-24 border-t border-[var(--border-subtle)]">

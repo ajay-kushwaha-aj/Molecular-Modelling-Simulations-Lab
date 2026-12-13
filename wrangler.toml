@@ -12,7 +12,7 @@ ENVIRONMENT = "production"
 # Comma-separated bootstrap allowlist of authorized Google emails (in addition to admin_users table)
 ADMIN_ALLOWLIST_EMAILS = "moumitasaharay@uohyd.ac.in,ajaykushwahaa.aj@gmail.com"
 # Set ALLOWED_ORIGIN to your live Worker URL (comma-separated if multiple)
-ALLOWED_ORIGIN = "https://molecular-modelling-simulations-lab.workers.dev"
+ALLOWED_ORIGIN = "https://molecular-modelling-simulations-lab.workers.dev,http://localhost:5173"
 
 [[d1_databases]]
 binding = "DB"

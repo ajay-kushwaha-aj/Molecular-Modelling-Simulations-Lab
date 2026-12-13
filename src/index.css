@@ -176,3 +176,28 @@
   backface-visibility: hidden;
   will-change: transform, opacity;
 }
+
+@keyframes notice-scroll-up {
+  0% {
+    transform: translateY(0%);
+  }
+  100% {
+    transform: translateY(-50%);
+  }
+}
+
+.notice-ticker-track {
+  animation: notice-scroll-up var(--notice-duration, 24s) linear infinite;
+  will-change: transform;
+}
+
+.notice-ticker-viewport:hover .notice-ticker-track,
+.notice-ticker-viewport:focus-within .notice-ticker-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice-ticker-track {
+    animation: none;
+  }
+}

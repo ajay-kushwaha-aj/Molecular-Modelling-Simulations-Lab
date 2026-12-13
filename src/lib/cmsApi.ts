@@ -23,6 +23,7 @@ export interface DashboardPayload {
     action: string;
     entity_type: string | null;
     entity_id: string | null;
+    details_json?: string | null;
     created_at: string;
   }>;
 }

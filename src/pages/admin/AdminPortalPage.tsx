@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import mmsLabLogo from '../../assets/mms-lab-logo.png';
 import {
   Archive,
   Bell,
@@ -140,16 +141,23 @@ export const AdminPortalPage: React.FC = () => {
       {/* Dark Navy Academic Sidebar */}
       <aside className="w-full lg:w-72 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto shrink-0 bg-[#082f49] text-sky-50 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/10">
         <div className="p-5 space-y-5">
-          <div>
-            <span className="font-mono text-[10px] uppercase tracking-widest text-sky-300">
-              MMS Lab · Cloudflare CMS
-            </span>
-            <h1 className="font-display text-lg font-bold text-white mt-0.5">
-              Admin Workspace
-            </h1>
-            <p className="font-mono text-[11px] text-sky-200/80 mt-1 truncate">
-              {user.name} · <span className="text-sky-300 font-semibold">{user.role}</span>
-            </p>
+          <div className="flex items-start gap-3">
+            <img
+              src={mmsLabLogo}
+              alt="Molecular Modelling & Simulations Lab Logo"
+              className="h-10 w-10 shrink-0 rounded-lg bg-white/95 p-1 object-contain"
+            />
+            <div className="min-w-0">
+              <span className="font-mono text-[10px] uppercase tracking-widest text-sky-300">
+                Cloudflare CMS
+              </span>
+              <h1 className="font-display text-sm font-bold leading-snug text-white mt-0.5">
+                Molecular Modelling &amp; Simulations Lab
+              </h1>
+              <p className="font-mono text-[11px] text-sky-200/80 mt-1 truncate">
+                {user.name} · <span className="text-sky-300 font-semibold">{user.role}</span>
+              </p>
+            </div>
           </div>
 
           <div className="relative">
@@ -313,20 +321,34 @@ export const AdminPortalPage: React.FC = () => {
                   Recent Administrative Activity
                 </h3>
                 <div className="space-y-1.5 font-mono text-xs">
-                  {dashboard.recentActivity.map((act) => (
-                    <div
-                      key={act.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)]/60 px-3 py-2"
-                    >
-                      <span>
-                        <strong>{act.action}</strong> · {act.entity_type || 'system'}{' '}
-                        {act.entity_id || ''}
-                      </span>
-                      <span className="text-[var(--text-muted)]">
-                        {act.actor_email} · {act.created_at}
-                      </span>
-                    </div>
-                  ))}
+                  {dashboard.recentActivity.map((act) => {
+                    let ipAddress: string | null = null;
+                    if (act.details_json) {
+                      try {
+                        const parsed = JSON.parse(act.details_json) as { ip?: unknown };
+                        if (typeof parsed.ip === 'string' && parsed.ip) {
+                          ipAddress = parsed.ip;
+                        }
+                      } catch {
+                        // Ignore malformed JSON in legacy audit entries
+                      }
+                    }
+                    return (
+                      <div
+                        key={act.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)]/60 px-3 py-2"
+                      >
+                        <span>
+                          <strong>{act.action}</strong> · {act.entity_type || 'system'}{' '}
+                          {act.entity_id || ''}
+                        </span>
+                        <span className="text-[var(--text-muted)]">
+                          {act.actor_email}
+                          {ipAddress ? ` · IP: ${ipAddress}` : ''} · {act.created_at}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -502,10 +524,12 @@ const EntityManager: React.FC<{
     return {
       title: '',
       summary: '',
-      category: 'General Laboratory News',
+      category: 'Event',
       date_label: String(new Date().getFullYear()),
+      is_featured: 1,
       external_url: '',
       internal_route: '',
+      expiry_date: '',
     };
   };
 
@@ -576,7 +600,17 @@ const EntityManager: React.FC<{
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {Object.keys(editing)
-              .filter((k) => !['id', 'created_at', 'updated_at', 'updated_by', 'published_at'].includes(k))
+              .filter(
+                (k) =>
+                  ![
+                    'id',
+                    'created_at',
+                    'updated_at',
+                    'updated_by',
+                    'published_at',
+                    'show_in_notifications',
+                  ].includes(k)
+              )
               .map((key) => {
                 const val = editing[key];
                 const isUploadField =
@@ -595,6 +629,76 @@ const EntityManager: React.FC<{
                         onChange={(nextUrl) => setEditing({ ...editing, [key]: nextUrl })}
                         onNotify={onNotify}
                       />
+                    </div>
+                  );
+                }
+                if (entity === 'announcements' && key === 'is_featured') {
+                  return (
+                    <div key={key} className="md:col-span-2">
+                      <label className="inline-flex items-center gap-2.5 cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3.5 py-2.5 text-xs font-medium">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(val)}
+                          onChange={(e) => setEditing({ ...editing, [key]: e.target.checked ? 1 : 0 })}
+                          className="h-4 w-4 accent-[var(--brand-primary)]"
+                        />
+                        <span>Highlight with &ldquo;NEW&rdquo; badge on Home Notice Board</span>
+                      </label>
+                    </div>
+                  );
+                }
+                if (entity === 'announcements' && key === 'category') {
+                  const announcementCategories = [
+                    'Event',
+                    'Course',
+                    'Workshop / Seminar',
+                    'Opportunity',
+                    'Grant / Funding',
+                    'Award / Achievement',
+                    'General Notice',
+                  ];
+                  const currentVal = String(val ?? 'Event');
+                  const isCustom = !announcementCategories.includes(currentVal);
+                  return (
+                    <div key={key} className={isCustom ? 'md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-3' : ''}>
+                      <div>
+                        <label className="block font-mono text-[10.5px] uppercase text-[var(--text-muted)] mb-1">
+                          Notification Tag
+                        </label>
+                        <select
+                          value={isCustom ? 'Others' : currentVal}
+                          onChange={(e) => {
+                            const next = e.target.value;
+                            setEditing({
+                              ...editing,
+                              [key]: next === 'Others' ? '' : next,
+                            });
+                          }}
+                          className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm"
+                        >
+                          {announcementCategories.map((cat) => (
+                            <option key={cat} value={cat}>
+                              {cat}
+                            </option>
+                          ))}
+                          <option value="Others">Others (Custom Tag)</option>
+                        </select>
+                      </div>
+                      {isCustom && (
+                        <div>
+                          <label className="block font-mono text-[10.5px] uppercase text-[var(--text-muted)] mb-1">
+                            Custom Tag Name
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            placeholder="e.g. Conference, Admission, Holiday"
+                            value={currentVal}
+                            onChange={(e) => setEditing({ ...editing, [key]: e.target.value })}
+                            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-2 text-sm"
+                          />
+                        </div>
+                      )}
                     </div>
                   );
                 }
@@ -623,6 +727,22 @@ const EntityManager: React.FC<{
                 );
               })}
           </div>
+
+          {entity === 'publications' && (
+            <label className="inline-flex items-center gap-2.5 cursor-pointer rounded-xl border border-[var(--brand-secondary)]/40 bg-[var(--bg-page)] px-4 py-2.5 text-xs font-medium text-[var(--text-primary)]">
+              <input
+                type="checkbox"
+                checked={Boolean(editing.show_in_notifications)}
+                onChange={(e) =>
+                  setEditing({ ...editing, show_in_notifications: e.target.checked ? 1 : 0 })
+                }
+                className="h-4 w-4 accent-[var(--brand-primary)]"
+              />
+              <span>
+                Also announce on Home Notice Board as a <strong>NEW</strong> Latest Publication (when published)
+              </span>
+            </label>
+          )}
 
           <div className="flex flex-wrap gap-3 pt-2">
             <button

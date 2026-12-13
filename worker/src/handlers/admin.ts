@@ -242,6 +242,65 @@ export async function handleUpsertEntity(
         )
         .run();
     }
+
+    if (body.show_in_notifications !== undefined) {
+      const notifId = `pub-notif-${recordId}`;
+      if (body.show_in_notifications && requestedStatus === 'published') {
+        let authorsText = '';
+        try {
+          const parsedAuthors =
+            typeof body.authors_json === 'string'
+              ? JSON.parse(body.authors_json)
+              : body.authors_json;
+          if (Array.isArray(parsedAuthors)) {
+            authorsText = parsedAuthors.map((a) => String(a).trim()).filter(Boolean).join(', ');
+          }
+        } catch {
+          // Ignore malformed authors_json
+        }
+        const summaryParts = [
+          authorsText,
+          String(body.journal || '').trim(),
+          body.year ? `(${body.year})` : '',
+        ].filter(Boolean);
+        const notifSummary = summaryParts.join(' · ') || 'New research publication released.';
+        const notifUrl = (body.doi_url as string) || (body.scholar_url as string) || null;
+
+        await env.DB.prepare(
+          `INSERT INTO announcements (
+            id, title, summary, category, date_label, external_url, internal_route,
+            author_name, is_featured, status, published_at, updated_by
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'published', ?, ?)
+          ON CONFLICT(id) DO UPDATE SET
+            title = excluded.title,
+            summary = excluded.summary,
+            category = excluded.category,
+            date_label = excluded.date_label,
+            external_url = excluded.external_url,
+            internal_route = excluded.internal_route,
+            is_featured = 1,
+            status = 'published',
+            published_at = excluded.published_at,
+            updated_by = excluded.updated_by,
+            updated_at = datetime('now')`
+        )
+          .bind(
+            notifId,
+            `New Publication: ${String(body.title || '')}`,
+            notifSummary,
+            'New Publication',
+            String(body.year || new Date().getFullYear()),
+            notifUrl,
+            '/publications',
+            user.name,
+            nowIso,
+            user.email
+          )
+          .run();
+      } else {
+        await env.DB.prepare('DELETE FROM announcements WHERE id = ?').bind(notifId).run();
+      }
+    }
   } else if (entity === 'people') {
     const existing = await env.DB.prepare('SELECT * FROM people WHERE id = ?').bind(recordId).first();
     if (existing) {

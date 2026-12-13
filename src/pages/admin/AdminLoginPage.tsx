@@ -101,19 +101,22 @@ export const AdminLoginPage: React.FC = () => {
       />
 
       <div className="w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 shadow-sm space-y-6">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3.5">
           <img
             src={mmsLabLogo}
             alt="Molecular Modelling & Simulations Lab Logo"
-            className="h-11 w-11 object-contain"
+            className="h-12 w-12 shrink-0 object-contain"
           />
-          <div>
+          <div className="min-w-0">
             <span className="font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--brand-secondary)]">
               Protected CMS Portal
             </span>
-            <h1 className="font-display text-xl font-bold text-[var(--text-primary)]">
-              MMS Lab Administration
+            <h1 className="font-display text-lg font-bold leading-snug text-[var(--text-primary)]">
+              Molecular Modelling &amp; Simulations Lab
             </h1>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">
+              MMS Lab Administration · University of Hyderabad
+            </p>
           </div>
         </div>
 

@@ -17,11 +17,16 @@ export async function sha256Hex(input: string): Promise<string> {
     .join('');
 }
 
-export async function getClientIpHash(request: Request, secret: string): Promise<string> {
-  const ip =
+export function getClientIp(request: Request): string {
+  return (
     request.headers.get('CF-Connecting-IP') ||
     request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
-    'unknown';
+    'unknown'
+  );
+}
+
+export async function getClientIpHash(request: Request, secret: string): Promise<string> {
+  const ip = getClientIp(request);
   return sha256Hex(`${ip}:${secret || 'mms-lab-default-salt'}`);
 }
 
