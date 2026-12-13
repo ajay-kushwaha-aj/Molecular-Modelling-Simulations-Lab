@@ -223,18 +223,97 @@ function formatLogTimestamp(raw: unknown): string {
   });
 }
 
-function extractIpFromAudit(detailsJson: unknown): string | null {
-  if (!detailsJson) return null;
+function extractAuditDetails(detailsJson: unknown): { ip: string | null; summary: string } {
+  if (!detailsJson) return { ip: null, summary: '' };
   try {
     const parsed =
       typeof detailsJson === 'string'
-        ? (JSON.parse(detailsJson) as { ip?: unknown })
-        : (detailsJson as { ip?: unknown });
-    return typeof parsed?.ip === 'string' && parsed.ip ? parsed.ip : null;
+        ? (JSON.parse(detailsJson) as Record<string, unknown>)
+        : (detailsJson as Record<string, unknown>);
+    const ip = typeof parsed?.ip === 'string' && parsed.ip ? parsed.ip : null;
+    const summaryParts: string[] = [];
+    if (parsed?.status) summaryParts.push(`status: ${String(parsed.status)}`);
+    if (parsed?.nextStatus) summaryParts.push(`status → ${String(parsed.nextStatus)}`);
+    if (parsed?.key) summaryParts.push(`file: ${String(parsed.key)}`);
+    if (parsed?.imported !== undefined) summaryParts.push(`imported: ${String(parsed.imported)}`);
+    if (parsed?.publicationsSynced !== undefined)
+      summaryParts.push(`pubs: ${String(parsed.publicationsSynced)}`);
+    return { ip, summary: summaryParts.join(' · ') };
   } catch {
-    return null;
+    return { ip: null, summary: '' };
   }
 }
+
+export const AuditLogTable: React.FC<{
+  logs: Array<Record<string, unknown>>;
+  maxHeightClass?: string;
+}> = ({ logs, maxHeightClass = 'max-h-96' }) => {
+  if (logs.length === 0) {
+    return <p className="text-xs text-[var(--text-muted)]">No activity logs recorded yet.</p>;
+  }
+
+  return (
+    <div className={`overflow-x-auto overflow-y-auto ${maxHeightClass} rounded-xl border border-[var(--border-subtle)]`}>
+      <table className="w-full text-left border-collapse text-xs">
+        <thead className="sticky top-0 z-10 bg-[var(--bg-band)] text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
+          <tr>
+            <th className="px-3.5 py-2.5 font-semibold">Action</th>
+            <th className="px-3.5 py-2.5 font-semibold">Target / Changes</th>
+            <th className="px-3.5 py-2.5 font-semibold">User (Gmail)</th>
+            <th className="px-3.5 py-2.5 font-semibold">IP Address</th>
+            <th className="px-3.5 py-2.5 font-semibold">Date &amp; Time (IST)</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-[var(--border-subtle)]/60 bg-[var(--bg-surface)]">
+          {logs.map((log) => {
+            const action = String(log.action || '');
+            const { ip, summary } = extractAuditDetails(log.details_json);
+            const actionBadge =
+              action === 'LOGIN'
+                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                : action === 'DELETE'
+                  ? 'bg-red-500/15 text-red-700 dark:text-red-300'
+                  : action === 'PUBLISH' || action === 'CREATE'
+                    ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                    : action === 'UNPUBLISH' || action === 'ARCHIVE'
+                      ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                      : 'bg-[var(--bg-band)] text-[var(--text-primary)]';
+
+            return (
+              <tr key={String(log.id)} className="hover:bg-[var(--bg-page)]/60 transition-colors">
+                <td className="px-3.5 py-2.5 whitespace-nowrap">
+                  <span
+                    className={`inline-flex rounded-full px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${actionBadge}`}
+                  >
+                    {action}
+                  </span>
+                </td>
+                <td className="px-3.5 py-2.5 text-[var(--text-primary)]">
+                  <div className="font-mono text-[11px]">
+                    {String(log.entity_type || 'system')}
+                    {log.entity_id ? ` · ${String(log.entity_id)}` : ''}
+                  </div>
+                  {summary && (
+                    <div className="text-[11px] text-[var(--text-muted)] mt-0.5">{summary}</div>
+                  )}
+                </td>
+                <td className="px-3.5 py-2.5 font-mono text-[11px] text-[var(--text-primary)] whitespace-nowrap">
+                  {String(log.actor_email || '—')}
+                </td>
+                <td className="px-3.5 py-2.5 font-mono text-[11px] text-[var(--text-muted)] whitespace-nowrap">
+                  {ip || '—'}
+                </td>
+                <td className="px-3.5 py-2.5 font-mono text-[11px] text-[var(--text-muted)] whitespace-nowrap">
+                  {formatLogTimestamp(log.created_at)}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+};
 
 const SINGLETON_ARRAY_TEMPLATES: Record<string, Record<string, unknown>> = {
   social_links_json: { label: '', url: '' },
@@ -733,26 +812,7 @@ export const AdminGovernancePanel: React.FC<{
           <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
             Administrative Audit Logs
           </h2>
-          <div className="max-h-80 overflow-y-auto space-y-1.5 font-mono text-[11px]">
-            {logs.map((log) => {
-              const ip = extractIpFromAudit(log.details_json);
-              return (
-                <div
-                  key={String(log.id)}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)]/60 px-3 py-2"
-                >
-                  <span>
-                    <strong>{String(log.action)}</strong> · {String(log.entity_type || 'system')}{' '}
-                    {String(log.entity_id || '')}
-                  </span>
-                  <span className="text-[var(--text-muted)]">
-                    {String(log.actor_email)}
-                    {ip ? ` · IP: ${ip}` : ''} · {formatLogTimestamp(log.created_at)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+          <AuditLogTable logs={logs} maxHeightClass="max-h-96" />
         </div>
       )}
     </div>

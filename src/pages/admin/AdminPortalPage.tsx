@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import mmsLabLogo from '../../assets/mms-lab-logo.png';
 import {
@@ -9,7 +9,7 @@ import {
   CheckCircle2,
   Cpu,
   ExternalLink,
-  FileText,
+  EyeOff,
   FlaskConical,
   History,
   Home,
@@ -17,10 +17,14 @@ import {
   LayoutDashboard,
   LogOut,
   Mail,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Pencil,
   Plus,
   RefreshCw,
   RotateCcw,
   Search,
+  Send,
   Settings,
   Shield,
   Sparkles,
@@ -48,6 +52,7 @@ import {
   AdminGovernancePanel,
   AdminMediaPanel,
   AdminSingletonEditor,
+  AuditLogTable,
 } from './AdminMediaAndSettings';
 import { ImageUploadField } from '../../components/admin/ImageUploadField';
 
@@ -91,6 +96,7 @@ export const AdminPortalPage: React.FC = () => {
   const [toast, setToast] = useState<string | null>(null);
   const [dashboard, setDashboard] = useState<DashboardPayload | null>(null);
   const [syncingScholar, setSyncingScholar] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
@@ -142,38 +148,60 @@ export const AdminPortalPage: React.FC = () => {
       />
 
       {/* Dark Navy Academic Sidebar */}
-      <aside className="w-full lg:w-72 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto shrink-0 bg-[#082f49] text-sky-50 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/10">
-        <div className="p-5 space-y-5">
-          <div className="flex items-start gap-3">
-            <img
-              src={mmsLabLogo}
-              alt="Molecular Modelling & Simulations Lab Logo"
-              className="h-10 w-10 shrink-0 rounded-lg bg-white/95 p-1 object-contain"
-            />
-            <div className="min-w-0">
-              <span className="font-mono text-[10px] uppercase tracking-widest text-sky-300">
-                Cloudflare CMS
-              </span>
-              <h1 className="font-display text-sm font-bold leading-snug text-white mt-0.5">
-                Molecular Modelling &amp; Simulations Lab
-              </h1>
-              <p className="font-mono text-[11px] text-sky-200/80 mt-1 truncate">
-                {user.name} · <span className="text-sky-300 font-semibold">{user.role}</span>
-              </p>
+      <aside
+        className={`w-full ${sidebarCollapsed ? 'lg:w-20' : 'lg:w-72'
+          } lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto shrink-0 bg-[#082f49] text-sky-50 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/10 transition-all duration-200`}
+      >
+        <div className={`${sidebarCollapsed ? 'p-3' : 'p-5'} space-y-5`}>
+          <div className={`flex items-start ${sidebarCollapsed ? 'flex-col items-center gap-2' : 'justify-between gap-2'}`}>
+            <div className={`flex items-center gap-3 ${sidebarCollapsed ? 'justify-center' : 'min-w-0'}`}>
+              <img
+                src={mmsLabLogo}
+                alt="Molecular Modelling & Simulations Lab Logo"
+                className="h-11 w-11 shrink-0 rounded-xl bg-white/95 p-1 object-contain shadow-sm"
+              />
+              {!sidebarCollapsed && (
+                <div className="min-w-0">
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-sky-300">
+                    Cloudflare CMS
+                  </span>
+                  <h1 className="font-display text-sm font-bold leading-snug text-white mt-0.5">
+                    Molecular Modelling &amp; Simulations Lab
+                  </h1>
+                  <p className="font-mono text-[11px] text-sky-200/80 mt-1 truncate">
+                    {user.name} · <span className="text-sky-300 font-semibold">{user.role}</span>
+                  </p>
+                </div>
+              )}
             </div>
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((prev) => !prev)}
+              title={sidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+              aria-label={sidebarCollapsed ? 'Expand navigation sidebar' : 'Collapse navigation sidebar'}
+              className="hidden lg:inline-flex items-center justify-center rounded-lg border border-white/15 bg-white/5 p-1.5 text-sky-200 hover:bg-white/15 hover:text-white transition-colors shrink-0"
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
+            </button>
           </div>
 
-          <div className="relative">
-            <Search className="h-3.5 w-3.5 text-sky-300/70 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="search"
-              value={navSearch}
-              onChange={(e) => setNavSearch(e.target.value)}
-              placeholder="Search modules..."
-              aria-label="Search admin navigation"
-              className="w-full rounded-xl bg-white/10 border border-white/15 pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-sky-200/60 focus:outline-none focus:border-sky-300"
-            />
-          </div>
+          {!sidebarCollapsed && (
+            <div className="relative">
+              <Search className="h-3.5 w-3.5 text-sky-300/70 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={navSearch}
+                onChange={(e) => setNavSearch(e.target.value)}
+                placeholder="Search modules..."
+                aria-label="Search admin navigation"
+                className="w-full rounded-xl bg-white/10 border border-white/15 pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-sky-200/60 focus:outline-none focus:border-sky-300"
+              />
+            </div>
+          )}
 
           <nav aria-label="Admin Modules" className="space-y-1">
             {filteredNav.map((item) => {
@@ -183,35 +211,44 @@ export const AdminPortalPage: React.FC = () => {
                 <button
                   key={item.id}
                   type="button"
+                  title={sidebarCollapsed ? item.label : undefined}
+                  aria-label={item.label}
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors text-left ${isActive
-                    ? 'bg-sky-500/25 text-white border border-sky-300/40'
-                    : 'text-sky-100/80 hover:bg-white/10 hover:text-white'
+                  className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center px-2 py-2.5' : 'gap-2.5 px-3 py-2 text-left'
+                    } rounded-xl text-xs font-medium transition-colors ${isActive
+                      ? 'bg-sky-500/25 text-white border border-sky-300/40'
+                      : 'text-sky-100/80 hover:bg-white/10 hover:text-white'
                     }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
+                  {!sidebarCollapsed && <span>{item.label}</span>}
                 </button>
               );
             })}
           </nav>
         </div>
 
-        <div className="p-5 border-t border-white/10 space-y-2">
+        <div className={`${sidebarCollapsed ? 'p-3' : 'p-5'} border-t border-white/10 space-y-2`}>
           <Link
             to="/"
-            className="w-full flex items-center justify-between rounded-xl border border-white/15 px-3 py-2 text-xs text-sky-100 hover:bg-white/10"
+            title={sidebarCollapsed ? 'View Public Website' : undefined}
+            aria-label="View Public Website"
+            className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center px-2 py-2' : 'justify-between px-3 py-2'
+              } rounded-xl border border-white/15 text-xs text-sky-100 hover:bg-white/10`}
           >
-            <span>View Public Website</span>
-            <ExternalLink className="h-3.5 w-3.5" />
+            {!sidebarCollapsed && <span>View Public Website</span>}
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" />
           </Link>
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-red-500/30"
+            title={sidebarCollapsed ? 'Sign Out' : undefined}
+            aria-label="Sign Out"
+            className={`w-full flex items-center justify-center ${sidebarCollapsed ? 'px-2 py-2' : 'gap-2 px-3 py-2'
+              } rounded-xl bg-white/10 text-xs font-semibold text-white hover:bg-red-500/30`}
           >
-            <LogOut className="h-3.5 w-3.5" />
-            <span>Sign Out</span>
+            <LogOut className="h-3.5 w-3.5 shrink-0" />
+            {!sidebarCollapsed && <span>Sign Out</span>}
           </button>
         </div>
       </aside>
@@ -221,10 +258,18 @@ export const AdminPortalPage: React.FC = () => {
         {toast && (
           <div
             role="status"
-            className="rounded-xl border border-[var(--brand-tertiary)]/40 bg-[var(--bg-surface)] px-4 py-3 text-xs font-medium text-[var(--text-primary)] shadow-sm flex items-center gap-2"
+            aria-live="polite"
+            className="fixed bottom-5 right-5 z-50 max-w-sm rounded-2xl border border-[var(--brand-tertiary)]/50 bg-[var(--bg-surface)] px-4 py-3 text-xs font-medium text-[var(--text-primary)] shadow-lg flex items-center gap-2.5"
           >
-            <CheckCircle2 className="h-4 w-4 text-[var(--brand-tertiary)]" />
-            <span>{toast}</span>
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--brand-tertiary)]" />
+            <span className="flex-1">{toast}</span>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              className="font-mono text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            >
+              ✕
+            </button>
           </div>
         )}
 
@@ -323,55 +368,7 @@ export const AdminPortalPage: React.FC = () => {
                 <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
                   Recent Administrative Activity
                 </h3>
-                <div className="space-y-1.5 font-mono text-xs">
-                  {dashboard.recentActivity.map((act) => {
-                    let ipAddress: string | null = null;
-                    if (act.details_json) {
-                      try {
-                        const parsed = JSON.parse(act.details_json) as { ip?: unknown };
-                        if (typeof parsed.ip === 'string' && parsed.ip) {
-                          ipAddress = parsed.ip;
-                        }
-                      } catch {
-                        // Ignore malformed JSON in legacy audit entries
-                      }
-                    }
-                    let formattedTime = act.created_at;
-                    try {
-                      const iso = act.created_at.includes('T')
-                        ? act.created_at
-                        : `${act.created_at.replace(' ', 'T')}Z`;
-                      const parsedDate = new Date(iso);
-                      if (!Number.isNaN(parsedDate.getTime())) {
-                        formattedTime = parsedDate.toLocaleString('en-IN', {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                          hour12: true,
-                        });
-                      }
-                    } catch {
-                      // Keep raw timestamp
-                    }
-                    return (
-                      <div
-                        key={act.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)]/60 px-3 py-2"
-                      >
-                        <span>
-                          <strong>{act.action}</strong> · {act.entity_type || 'system'}{' '}
-                          {act.entity_id || ''}
-                        </span>
-                        <span className="text-[var(--text-muted)]">
-                          {act.actor_email}
-                          {ipAddress ? ` · IP: ${ipAddress}` : ''} · {formattedTime}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
+                <AuditLogTable logs={dashboard.recentActivity} maxHeightClass="max-h-80" />
               </div>
             )}
           </div>
@@ -397,24 +394,35 @@ export const AdminPortalPage: React.FC = () => {
   );
 };
 
+const ENTITY_CACHE: Record<string, Array<Record<string, unknown>>> = {};
+
 const EntityManager: React.FC<{
   entity: 'publications' | 'people' | 'pillars' | 'methods' | 'projects' | 'announcements' | 'activities';
   user: AdminUser;
   onNotify: (msg: string) => void;
 }> = ({ entity, user, onNotify }) => {
-  const [items, setItems] = useState<Array<Record<string, unknown>>>([]);
+  const [items, setItems] = useState<Array<Record<string, unknown>>>(() => ENTITY_CACHE[entity] || []);
+  const [loadingList, setLoadingList] = useState(!ENTITY_CACHE[entity]);
   const [search, setSearch] = useState('');
+  const deferredSearch = useDeferredValue(search);
   const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft' | 'archived'>('all');
   const [editing, setEditing] = useState<Record<string, unknown> | null>(null);
   const [revisions, setRevisions] = useState<Array<Record<string, unknown>> | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Record<string, unknown> | null>(null);
   const [deleteConfirmChecked, setDeleteConfirmChecked] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const { refresh: refreshPublicCms } = useCmsData();
 
   const load = useCallback(async () => {
-    const res = await listAdminEntity(entity);
-    setItems(res.items);
+    try {
+      const res = await listAdminEntity(entity);
+      ENTITY_CACHE[entity] = res.items;
+      setItems(res.items);
+    } finally {
+      setLoadingList(false);
+    }
   }, [entity]);
 
   useEffect(() => {
@@ -422,15 +430,16 @@ const EntityManager: React.FC<{
   }, [load]);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = deferredSearch.trim().toLowerCase();
     return items.filter((item) => {
       if (statusFilter !== 'all' && item.status !== statusFilter) return false;
       if (q) {
-        return JSON.stringify(item).toLowerCase().includes(q);
+        const hay = `${item.title || ''} ${item.full_name || ''} ${item.name || ''} ${item.journal || ''} ${item.category || ''} ${item.email || ''} ${item.id || ''}`.toLowerCase();
+        return hay.includes(q);
       }
       return true;
     });
-  }, [items, search, statusFilter]);
+  }, [items, deferredSearch, statusFilter]);
 
   const getTitle = (item: Record<string, unknown>) =>
     String(item.title || item.full_name || item.name || item.id);
@@ -484,7 +493,8 @@ const EntityManager: React.FC<{
 
   const handleSave = async (e: React.FormEvent, targetStatus: 'draft' | 'published') => {
     e.preventDefault();
-    if (!editing) return;
+    if (!editing || saving) return;
+    setSaving(true);
     try {
       const id = editing.id ? String(editing.id) : null;
       const payload: Record<string, unknown> = { ...editing, status: targetStatus };
@@ -504,22 +514,45 @@ const EntityManager: React.FC<{
           payload[k] = plainTextToJsonArray(val, commaJsonKeys.has(k) ? 'comma' : 'lines');
         }
       }
-      await upsertAdminEntity(entity, id, payload);
+      const savedRes = await upsertAdminEntity(entity, id, payload);
+      const savedItem = savedRes.item;
+      setItems((prev) => {
+        const next = id
+          ? prev.map((row) => (String(row.id) === id ? savedItem : row))
+          : [savedItem, ...prev];
+        ENTITY_CACHE[entity] = next;
+        return next;
+      });
       setEditing(null);
-      await Promise.all([load(), refreshPublicCms()]);
-      onNotify(`Saved ${entity} record as ${targetStatus}.`);
+      void refreshPublicCms();
+      onNotify(
+        targetStatus === 'published'
+          ? `Published ${entity} record successfully.`
+          : `Saved ${entity} record as draft.`
+      );
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Save failed.');
+    } finally {
+      setSaving(false);
     }
   };
 
   const handleWorkflow = async (id: string, action: 'publish' | 'unpublish' | 'archive' | 'restore') => {
+    if (busyId) return;
+    setBusyId(id);
     try {
-      await triggerWorkflowAction(entity, id, action);
-      await Promise.all([load(), refreshPublicCms()]);
+      const res = await triggerWorkflowAction(entity, id, action);
+      setItems((prev) => {
+        const next = prev.map((row) => (String(row.id) === id ? res.item : row));
+        ENTITY_CACHE[entity] = next;
+        return next;
+      });
+      void refreshPublicCms();
       onNotify(`Action "${action}" completed.`);
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Action failed.');
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -532,12 +565,18 @@ const EntityManager: React.FC<{
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     if (!deleteConfirmChecked || deleteConfirmText.trim().toUpperCase() !== 'DELETE') return;
+    const deletedId = String(deleteTarget.id);
     try {
-      await deleteAdminEntity(entity, String(deleteTarget.id));
+      await deleteAdminEntity(entity, deletedId);
+      setItems((prev) => {
+        const next = prev.filter((row) => String(row.id) !== deletedId);
+        ENTITY_CACHE[entity] = next;
+        return next;
+      });
       setDeleteTarget(null);
       setDeleteConfirmChecked(false);
       setDeleteConfirmText('');
-      await Promise.all([load(), refreshPublicCms()]);
+      void refreshPublicCms();
       onNotify('Record permanently deleted.');
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Delete failed.');
@@ -757,9 +796,11 @@ const EntityManager: React.FC<{
                 if (entity === 'people' && key === 'category') {
                   const peopleCategories = [
                     { value: 'PHD', label: 'Ph.D. Scholar' },
+                    { value: 'MASTERS', label: 'Master’s / Project Student' },
                     { value: 'POSTDOC', label: 'Postdoctoral Fellow' },
-                    { value: 'MSC', label: 'Master’s / Project Student' },
-                    { value: 'PROJECT_STAFF', label: 'Project Staff' },
+                    { value: 'ASSOCIATE', label: 'Research Associate' },
+                    { value: 'ASSISTANT', label: 'Project Assistant' },
+                    { value: 'FACULTY', label: 'Faculty / Collaborator' },
                     { value: 'ALUMNI', label: 'Alumni' },
                     { value: 'PI', label: 'Principal Investigator' },
                   ];
@@ -975,17 +1016,19 @@ const EntityManager: React.FC<{
           <div className="flex flex-wrap gap-3 pt-2">
             <button
               type="submit"
-              className="tactile-btn rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 py-2 text-xs font-semibold"
+              disabled={saving}
+              className="tactile-btn rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 py-2 text-xs font-semibold disabled:opacity-50"
             >
-              Save as Draft
+              {saving ? 'Saving…' : 'Save as Draft'}
             </button>
             {user.role === 'ADMIN' && (
               <button
                 type="button"
+                disabled={saving}
                 onClick={(e) => void handleSave(e, 'published')}
-                className="tactile-btn rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--bg-surface)]"
+                className="tactile-btn rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--bg-surface)] disabled:opacity-50"
               >
-                Save &amp; Publish
+                {saving ? 'Publishing…' : 'Save & Publish'}
               </button>
             )}
           </div>
@@ -1109,6 +1152,16 @@ const EntityManager: React.FC<{
 
       {/* List */}
       <div className="space-y-2.5">
+        {loadingList && filtered.length === 0 && (
+          <div className="space-y-2.5">
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className="h-16 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/70 animate-pulse"
+              />
+            ))}
+          </div>
+        )}
         {filtered.map((item) => {
           const id = String(item.id);
           const status = String(item.status || 'published');
@@ -1138,60 +1191,118 @@ const EntityManager: React.FC<{
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setEditing(item)}
-                  className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--brand-secondary)]"
-                >
-                  <FileText className="h-3 w-3 inline mr-1" />
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void openRevisions(id)}
-                  className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 font-mono text-[11px]"
-                >
-                  <History className="h-3 w-3 inline mr-1" />
-                  Revisions
-                </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <div className="relative group">
+                  <button
+                    type="button"
+                    onClick={() => setEditing(item)}
+                    aria-label="Edit"
+                    className="inline-flex items-center justify-center rounded-lg border border-[var(--border-subtle)] p-2 text-[var(--text-primary)] hover:border-[var(--brand-secondary)] hover:text-[var(--brand-secondary)] transition-colors"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                  <span
+                    role="tooltip"
+                    className="pointer-events-none absolute left-1/2 bottom-full z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-[var(--text-primary)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--bg-surface)] opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                  >
+                    Edit
+                  </span>
+                </div>
+
+                <div className="relative group">
+                  <button
+                    type="button"
+                    onClick={() => void openRevisions(id)}
+                    aria-label="Revision History"
+                    className="inline-flex items-center justify-center rounded-lg border border-[var(--border-subtle)] p-2 text-[var(--text-primary)] hover:border-[var(--brand-secondary)] hover:text-[var(--brand-secondary)] transition-colors"
+                  >
+                    <History className="h-3.5 w-3.5" />
+                  </button>
+                  <span
+                    role="tooltip"
+                    className="pointer-events-none absolute left-1/2 bottom-full z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-[var(--text-primary)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--bg-surface)] opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                  >
+                    Revisions
+                  </span>
+                </div>
+
                 {user.role === 'ADMIN' && status !== 'published' && (
-                  <button
-                    type="button"
-                    onClick={() => void handleWorkflow(id, 'publish')}
-                    className="rounded-lg bg-[var(--brand-primary)] px-2.5 py-1 font-mono text-[11px] text-[var(--bg-surface)]"
-                  >
-                    Publish
-                  </button>
+                  <div className="relative group">
+                    <button
+                      type="button"
+                      disabled={busyId === id}
+                      onClick={() => void handleWorkflow(id, 'publish')}
+                      aria-label="Publish"
+                      className="inline-flex items-center justify-center rounded-lg bg-[var(--brand-primary)] p-2 text-[var(--bg-surface)] disabled:opacity-50 transition-opacity"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                    </button>
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute left-1/2 bottom-full z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-[var(--text-primary)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--bg-surface)] opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                    >
+                      {busyId === id ? 'Publishing…' : 'Publish'}
+                    </span>
+                  </div>
                 )}
+
                 {status === 'published' && (
-                  <button
-                    type="button"
-                    onClick={() => void handleWorkflow(id, 'unpublish')}
-                    className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 font-mono text-[11px]"
-                  >
-                    Unpublish
-                  </button>
+                  <div className="relative group">
+                    <button
+                      type="button"
+                      disabled={busyId === id}
+                      onClick={() => void handleWorkflow(id, 'unpublish')}
+                      aria-label="Unpublish"
+                      className="inline-flex items-center justify-center rounded-lg border border-[var(--border-subtle)] p-2 text-[var(--text-primary)] hover:border-amber-500/60 hover:text-amber-600 disabled:opacity-50 transition-colors"
+                    >
+                      <EyeOff className="h-3.5 w-3.5" />
+                    </button>
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute left-1/2 bottom-full z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-[var(--text-primary)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--bg-surface)] opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                    >
+                      {busyId === id ? 'Updating…' : 'Unpublish'}
+                    </span>
+                  </div>
                 )}
+
                 {user.role === 'ADMIN' && status !== 'archived' && (
-                  <button
-                    type="button"
-                    onClick={() => void handleWorkflow(id, 'archive')}
-                    className="rounded-lg border border-amber-500/30 px-2.5 py-1 font-mono text-[11px] text-amber-700 dark:text-amber-300"
-                  >
-                    <Archive className="h-3 w-3 inline mr-1" />
-                    Archive
-                  </button>
+                  <div className="relative group">
+                    <button
+                      type="button"
+                      disabled={busyId === id}
+                      onClick={() => void handleWorkflow(id, 'archive')}
+                      aria-label="Archive"
+                      className="inline-flex items-center justify-center rounded-lg border border-amber-500/35 p-2 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10 disabled:opacity-50 transition-colors"
+                    >
+                      <Archive className="h-3.5 w-3.5" />
+                    </button>
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute left-1/2 bottom-full z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-[var(--text-primary)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--bg-surface)] opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                    >
+                      Archive
+                    </span>
+                  </div>
                 )}
+
                 {user.role === 'ADMIN' && (
-                  <button
-                    type="button"
-                    onClick={() => openDeleteModal(item)}
-                    className="rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-1 font-mono text-[11px] text-red-600 hover:bg-red-600 hover:text-white transition-colors"
-                  >
-                    <Trash2 className="h-3 w-3 inline mr-1" />
-                    Delete
-                  </button>
+                  <div className="relative group">
+                    <button
+                      type="button"
+                      onClick={() => openDeleteModal(item)}
+                      aria-label="Delete Permanently"
+                      className="inline-flex items-center justify-center rounded-lg border border-red-500/40 bg-red-500/10 p-2 text-red-600 hover:bg-red-600 hover:text-white transition-colors"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                    <span
+                      role="tooltip"
+                      className="pointer-events-none absolute right-0 bottom-full z-30 mb-1.5 whitespace-nowrap rounded-md bg-red-600 px-2 py-0.5 font-mono text-[10px] font-semibold text-white opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                    >
+                      Delete
+                    </span>
+                  </div>
                 )}
               </div>
             </div>

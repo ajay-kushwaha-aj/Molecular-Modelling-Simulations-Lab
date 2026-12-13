@@ -100,6 +100,22 @@ const AppShell: React.FC<{
   );
 };
 
+const AppContent: React.FC<{
+  activeModel: MoleculeType;
+  onSelectModel: (model: MoleculeType) => void;
+}> = ({ activeModel, onSelectModel }) => {
+  const { pathname } = useLocation();
+  const isAdminRoute = pathname.startsWith('/admin');
+
+  return (
+    <>
+      {!isAdminRoute && <LabPreloader logoSrc={mmsLabLogo} />}
+      <SmoothScrollManager />
+      <AppShell activeModel={activeModel} onSelectModel={onSelectModel} />
+    </>
+  );
+};
+
 export const App: React.FC = () => {
   const [activeModel, setActiveModel] = useState<MoleculeType>('silk');
 
@@ -107,10 +123,8 @@ export const App: React.FC = () => {
     <ThemeProvider>
       <CmsDataProvider>
         <MotionConfig reducedMotion="user">
-          <LabPreloader logoSrc={mmsLabLogo} />
           <BrowserRouter>
-            <SmoothScrollManager />
-            <AppShell activeModel={activeModel} onSelectModel={setActiveModel} />
+            <AppContent activeModel={activeModel} onSelectModel={setActiveModel} />
           </BrowserRouter>
         </MotionConfig>
       </CmsDataProvider>

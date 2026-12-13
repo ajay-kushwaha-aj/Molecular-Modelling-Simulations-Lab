@@ -6,7 +6,7 @@ INSERT OR IGNORE INTO people (
   email, linkedin_url, photo_url, display_order, status, published_at, updated_by
 ) VALUES (
   'sayandeep-majumdar',
-  'MSC',
+  'MASTERS',
   'Sayandeep Majumdar',
   'M.Sc. Student (Systems and Computational Biology)',
   'Department of Systems and Computational Biology',

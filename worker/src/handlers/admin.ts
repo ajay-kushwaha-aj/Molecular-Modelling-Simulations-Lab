@@ -23,6 +23,21 @@ const ENTITY_TABLES: Record<string, string> = {
 const MAX_IMAGE_BYTES = 600 * 1024; // 600 KB strict cap for raster images
 const MAX_PDF_BYTES = 5 * 1024 * 1024; // 5 MB cap for PDFs
 
+function ensureJsonString(value: unknown, fallback = '[]'): string {
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return fallback;
+    try {
+      JSON.parse(trimmed);
+      return trimmed;
+    } catch {
+      return JSON.stringify([trimmed]);
+    }
+  }
+  return JSON.stringify(value);
+}
+
 export async function handleAdminDashboard(
   env: Env,
   corsHeaders: Record<string, string>
@@ -182,7 +197,7 @@ export async function handleUpsertEntity(
       )
         .bind(
           String(body.title || ''),
-          JSON.stringify(body.authors_json ?? body.authors ?? []),
+          ensureJsonString(body.authors_json ?? body.authors, '[]'),
           String(body.journal || ''),
           body.year ? Number(body.year) : null,
           body.volume || null,
@@ -218,7 +233,7 @@ export async function handleUpsertEntity(
         .bind(
           recordId,
           String(body.title || ''),
-          JSON.stringify(body.authors_json ?? body.authors ?? []),
+          ensureJsonString(body.authors_json ?? body.authors, '[]'),
           String(body.journal || ''),
           body.year ? Number(body.year) : null,
           body.volume || null,
