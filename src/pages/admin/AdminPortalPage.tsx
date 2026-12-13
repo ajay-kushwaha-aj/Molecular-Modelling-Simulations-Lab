@@ -133,8 +133,15 @@ export const AdminPortalPage: React.FC = () => {
 
   if (checkingAuth || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-page)] font-mono text-xs text-[var(--text-muted)]">
-        Verifying laboratory session…
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[var(--bg-page)]">
+        <img
+          src={mmsLabLogo}
+          alt="Molecular Modelling & Simulations Lab"
+          className="h-12 w-12 object-contain animate-pulse"
+        />
+        <p className="font-mono text-xs text-[var(--text-muted)]">
+          Verifying laboratory session…
+        </p>
       </div>
     );
   }

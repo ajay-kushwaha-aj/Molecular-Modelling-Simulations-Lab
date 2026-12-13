@@ -104,12 +104,9 @@ const AppContent: React.FC<{
   activeModel: MoleculeType;
   onSelectModel: (model: MoleculeType) => void;
 }> = ({ activeModel, onSelectModel }) => {
-  const { pathname } = useLocation();
-  const isAdminRoute = pathname.startsWith('/admin');
-
   return (
     <>
-      {!isAdminRoute && <LabPreloader logoSrc={mmsLabLogo} />}
+      <LabPreloader logoSrc={mmsLabLogo} />
       <SmoothScrollManager />
       <AppShell activeModel={activeModel} onSelectModel={onSelectModel} />
     </>
