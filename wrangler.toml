@@ -18,3 +18,7 @@ migrations_dir = "migrations"
 [[r2_buckets]]
 binding = "MEDIA_BUCKET"
 bucket_name = "mms-lab-media"
+
+# Daily automatic Google Scholar citation & metrics sync (02:00 UTC)
+[triggers]
+crons = ["0 2 * * *"]

@@ -41,6 +41,8 @@ export interface Env {
   ADMIN_ALLOWLIST_EMAILS?: string;
   GOOGLE_CLIENT_ID?: string;
   SESSION_SECRET?: string;
+  SERPAPI_KEY?: string;
+  GOOGLE_SCHOLAR_AUTHOR_ID?: string;
 }
 
 export interface AuthUser {

@@ -478,9 +478,13 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
               <p className="text-sm sm:text-base text-[var(--text-muted)] leading-relaxed">
                 With doctoral training at JNCASR Bangalore and postdoctoral research at Oak Ridge
                 National Laboratory (ORNL) and Michigan State University (MSU),{' '}
-                {LAB_IDENTITY.piName} leads an active computational group including Ph.D. scholars{' '}
+                {LAB_IDENTITY.piName} leads an active computational group including researchers{' '}
                 <strong className="text-[var(--text-primary)]">
-                  {PHD_SCHOLARS.map((s) => s.name).join(' and ')}
+                  {PHD_SCHOLARS.length <= 2
+                    ? PHD_SCHOLARS.map((s) => s.name).join(' and ')
+                    : `${PHD_SCHOLARS.slice(0, -1)
+                        .map((s) => s.name)
+                        .join(', ')}, and ${PHD_SCHOLARS[PHD_SCHOLARS.length - 1].name}`}
                 </strong>
                 .
               </p>

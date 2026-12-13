@@ -230,3 +230,23 @@ export async function fetchRevisions(
     `/api/admin/revisions/${entityType}/${entityId}`
   );
 }
+
+export interface ScholarSyncResponse {
+  ok: boolean;
+  syncedAt: string;
+  authorId: string;
+  totalPublications: number;
+  citationsAll: number;
+  citationsSince2021: number;
+  hIndexAll: number;
+  hIndexSince2021: number;
+  i10IndexAll: number;
+  i10IndexSince2021: number;
+  updatedPublicationRows: number;
+}
+
+export async function syncGoogleScholar(): Promise<ScholarSyncResponse> {
+  return apiFetch<ScholarSyncResponse>('/api/admin/scholar/sync', {
+    method: 'POST',
+  });
+}

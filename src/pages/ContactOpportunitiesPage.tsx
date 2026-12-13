@@ -219,16 +219,6 @@ export const ContactOpportunitiesPage: React.FC = () => {
                     <Mail className="h-4 w-4" strokeWidth={1.75} />
                     <span>Email Laboratory</span>
                   </a>
-
-                  <a
-                    href={LAB_IDENTITY.googleScholarUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="tactile-btn inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--brand-secondary)]"
-                  >
-                    <span>Google Scholar</span>
-                    <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
-                  </a>
                 </div>
 
                 <div>

@@ -16,6 +16,7 @@ import {
   LogOut,
   Mail,
   Plus,
+  RefreshCw,
   RotateCcw,
   Search,
   Settings,
@@ -31,6 +32,7 @@ import {
   importPublicationsCsv,
   listAdminEntity,
   logoutAdmin,
+  syncGoogleScholar,
   triggerWorkflowAction,
   upsertAdminEntity,
   type AdminUser,
@@ -81,6 +83,7 @@ export const AdminPortalPage: React.FC = () => {
   const [navSearch, setNavSearch] = useState('');
   const [toast, setToast] = useState<string | null>(null);
   const [dashboard, setDashboard] = useState<DashboardPayload | null>(null);
+  const [syncingScholar, setSyncingScholar] = useState(false);
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
@@ -102,7 +105,7 @@ export const AdminPortalPage: React.FC = () => {
     if (!user || activeTab !== 'overview') return;
     fetchAdminDashboard()
       .then(setDashboard)
-      .catch(() => {});
+      .catch(() => { });
   }, [user, activeTab]);
 
   const filteredNav = useMemo(() => {
@@ -167,11 +170,10 @@ export const AdminPortalPage: React.FC = () => {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors text-left ${
-                    isActive
-                      ? 'bg-sky-500/25 text-white border border-sky-300/40'
-                      : 'text-sky-100/80 hover:bg-white/10 hover:text-white'
-                  }`}
+                  className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors text-left ${isActive
+                    ? 'bg-sky-500/25 text-white border border-sky-300/40'
+                    : 'text-sky-100/80 hover:bg-white/10 hover:text-white'
+                    }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
                   <span>{item.label}</span>
@@ -273,6 +275,31 @@ export const AdminPortalPage: React.FC = () => {
                     <span>{qa.label}</span>
                   </button>
                 ))}
+                <button
+                  type="button"
+                  disabled={syncingScholar}
+                  onClick={async () => {
+                    setSyncingScholar(true);
+                    try {
+                      const res = await syncGoogleScholar();
+                      notify(
+                        `Synced Google Scholar: ${res.totalPublications} papers, ${res.citationsAll} citations, h-index ${res.hIndexAll}.`
+                      );
+                      const dash = await fetchAdminDashboard();
+                      setDashboard(dash);
+                    } catch (err) {
+                      notify(
+                        err instanceof Error ? err.message : 'Google Scholar sync failed.'
+                      );
+                    } finally {
+                      setSyncingScholar(false);
+                    }
+                  }}
+                  className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border border-[var(--brand-secondary)]/40 bg-[var(--brand-secondary)]/10 px-3.5 py-2 text-xs font-semibold text-[var(--brand-secondary)] hover:bg-[var(--brand-secondary)] hover:text-white disabled:opacity-60"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${syncingScholar ? 'animate-spin' : ''}`} />
+                  <span>{syncingScholar ? 'Syncing Scholar…' : 'Sync Google Scholar Now'}</span>
+                </button>
               </div>
             </div>
 
@@ -308,8 +335,8 @@ export const AdminPortalPage: React.FC = () => {
           activeTab === 'methods' ||
           activeTab === 'projects' ||
           activeTab === 'announcements') && (
-          <EntityManager key={activeTab} entity={activeTab} user={user} onNotify={notify} />
-        )}
+            <EntityManager key={activeTab} entity={activeTab} user={user} onNotify={notify} />
+          )}
 
         {activeTab === 'media' && <AdminMediaPanel onNotify={notify} />}
         {activeTab === 'homepage' && <AdminSingletonEditor target="homepage" onNotify={notify} />}
@@ -660,13 +687,12 @@ const EntityManager: React.FC<{
               <div className="space-y-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
-                      status === 'published'
-                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                        : status === 'draft'
-                          ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                          : 'bg-slate-500/15 text-slate-600 dark:text-slate-300'
-                    }`}
+                    className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${status === 'published'
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                      : status === 'draft'
+                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                        : 'bg-slate-500/15 text-slate-600 dark:text-slate-300'
+                      }`}
                   >
                     {status}
                   </span>

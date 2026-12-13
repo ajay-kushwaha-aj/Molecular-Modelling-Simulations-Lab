@@ -18,6 +18,7 @@ import {
   handleWorkflowAction,
 } from './handlers/admin';
 import { handlePublicBootstrap, handleServeMedia } from './handlers/public';
+import { handleScholarSync, syncGoogleScholarMetrics } from './handlers/scholarSync';
 import {
   errorResponse,
   getCorsHeaders,
@@ -213,6 +214,10 @@ export default {
 
         if (path === '/api/admin/usage' && request.method === 'GET') {
           return await handleUsageStats(env, cors);
+        }
+
+        if (path === '/api/admin/scholar/sync' && request.method === 'POST') {
+          return await handleScholarSync(user, env, cors);
         }
 
         if (path === '/api/admin/backup/export' && request.method === 'GET') {
@@ -594,5 +599,13 @@ export default {
     } catch {
       return errorResponse('Internal server error', 500, noStoreHeaders);
     }
+  },
+
+  async scheduled(_controller: unknown, env: Env, ctx: { waitUntil: (p: Promise<unknown>) => void }): Promise<void> {
+    ctx.waitUntil(
+      syncGoogleScholarMetrics(env).catch((err) => {
+        console.error('Scheduled Google Scholar sync failed:', err);
+      })
+    );
   },
 };

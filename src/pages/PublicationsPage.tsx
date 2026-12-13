@@ -2,9 +2,11 @@ import React, { useMemo } from 'react';
 import { PageHeader } from '../components/common/PageHeader';
 import { SeoHead } from '../components/common/SeoHead';
 import { Publications } from '../components/sections/Publications';
-import { PUBLICATIONS } from '../data/labData';
+import { useCmsData } from '../context/CmsDataContext';
 
 export const PublicationsPage: React.FC = () => {
+  const { publications: PUBLICATIONS, scholarMetrics } = useCmsData();
+
   const jsonLd = useMemo(
     () => [
       {
@@ -26,7 +28,7 @@ export const PublicationsPage: React.FC = () => {
         ...(pub.doiUrl ? { sameAs: pub.doiUrl } : {}),
       })),
     ],
-    []
+    [PUBLICATIONS]
   );
 
   return (
@@ -39,7 +41,7 @@ export const PublicationsPage: React.FC = () => {
       />
       <PageHeader
         eyebrow="Publications"
-        badge="43 Indexed Papers · 869 Citations"
+        badge={`${scholarMetrics.totalPublications} Indexed Papers · ${scholarMetrics.citationsAll} Citations`}
         title="Publications & Citation Analytics"
         subtitle="Complete Google Scholar publication archive for Dr. Moumita Saharay and the MMS Lab, with year-by-year output analytics, citation counts, and direct paper links."
       />

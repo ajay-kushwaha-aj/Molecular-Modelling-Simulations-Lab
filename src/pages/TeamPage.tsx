@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,6 +11,7 @@ import {
   GraduationCap,
   Mail,
   MapPin,
+  Phone,
   Sparkles,
   Tag,
   UserCheck,
@@ -39,14 +40,57 @@ function getInitials(name: string): string {
     .join('');
 }
 
+function getAcademicLinkMeta(label: string): {
+  brandColor: string;
+  icon: React.ReactNode;
+} {
+  const normalized = label.toLowerCase();
+  if (normalized.includes('linkedin')) {
+    return {
+      brandColor: '#0A66C2',
+      icon: (
+        <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5" aria-hidden="true">
+          <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+        </svg>
+      ),
+    };
+  }
+  if (normalized.includes('scholar')) {
+    return {
+      brandColor: '#4285F4',
+      icon: (
+        <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5" aria-hidden="true">
+          <path d="M12 24a7 7 0 1 1 0-14 7 7 0 0 1 0 14zm0-24L0 9.5l4.838 3.94A8 8 0 0 1 12 9a8 8 0 0 1 7.162 4.44L24 9.5z" />
+        </svg>
+      ),
+    };
+  }
+  return {
+    brandColor: '#0F766E',
+    icon: <ArrowUpRight className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />,
+  };
+}
+
 export const TeamPage: React.FC = () => {
   const {
     labIdentity: LAB_IDENTITY,
+    scholarMetrics: SCHOLAR_METRICS,
     phdScholars: PHD_SCHOLARS,
     alumni: ALUMNI_MEMBERS,
   } = useCmsData();
   const [activeTab, setActiveTab] = useState<TeamTab>('leader');
   const [selectedMember, setSelectedMember] = useState<Scholar | null>(null);
+  const prefersReducedMotion = useReducedMotion();
+  const timelineRef = useRef<HTMLOListElement | null>(null);
+  const { scrollYProgress: timelineScrollProgress } = useScroll({
+    target: timelineRef,
+    offset: ['start 85%', 'end 60%'],
+  });
+  const smoothTimelineProgress = useSpring(timelineScrollProgress, {
+    stiffness: 180,
+    damping: 26,
+    restDelta: 0.001,
+  });
 
   const handleTabChange = (tab: TeamTab) => {
     setActiveTab(tab);
@@ -203,12 +247,12 @@ export const TeamPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="lg:col-span-5 h-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-band)]/55 p-6 flex flex-col justify-between gap-6">
+                    <div className="lg:col-span-5 h-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-band)]/55 p-6 flex flex-col justify-between gap-5">
                       <div className="space-y-4">
                         <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
                           Academic Coordinates
                         </h3>
-                        <ul className="space-y-3 text-sm text-[var(--text-muted)]">
+                        <ul className="space-y-2.5 text-sm text-[var(--text-muted)]">
                           <li className="flex items-start gap-2.5">
                             <MapPin
                               className="h-4 w-4 text-[var(--brand-secondary)] shrink-0 mt-0.5"
@@ -234,29 +278,60 @@ export const TeamPage: React.FC = () => {
                               </span>
                             </a>
                           </li>
+                          {LAB_IDENTITY.phone && (
+                            <li>
+                              <a
+                                href={`tel:${LAB_IDENTITY.phone.replace(/\s+/g, '')}`}
+                                className="inline-flex items-center gap-2.5 hover:text-[var(--brand-secondary)] transition-colors"
+                              >
+                                <Phone
+                                  className="h-4 w-4 text-[var(--brand-secondary)] shrink-0"
+                                  strokeWidth={1.75}
+                                />
+                                <span className="font-mono text-xs sm:text-sm">
+                                  {LAB_IDENTITY.phone}
+                                </span>
+                              </a>
+                            </li>
+                          )}
                         </ul>
                       </div>
 
+                      {/* Research Impact Snapshot */}
+                      <div className="grid grid-cols-3 gap-2.5">
+                        {[
+                          { label: 'Publications', value: SCHOLAR_METRICS.totalPublications },
+                          { label: 'Citations', value: SCHOLAR_METRICS.citationsAll },
+                          { label: 'h-index', value: SCHOLAR_METRICS.hIndexAll },
+                        ].map((stat) => (
+                          <div
+                            key={stat.label}
+                            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]/85 px-3 py-2.5 text-center"
+                          >
+                            <div className="font-display text-lg font-bold text-[var(--text-primary)] leading-tight">
+                              {stat.value}
+                            </div>
+                            <div className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                              {stat.label}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
                       <div className="pt-4 border-t border-[var(--border-subtle)] space-y-3">
-                        <div className="flex flex-wrap gap-2.5">
-                          <Link
-                            to="/faculty/moumita-saharay"
-                            className="tactile-btn inline-flex items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--bg-surface)] hover:bg-[var(--brand-secondary)] hover:text-white"
-                          >
-                            <span>View Complete Faculty Profile</span>
-                            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                          </Link>
-                          <a
-                            href={LAB_IDENTITY.googleScholarUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-secondary)]"
-                          >
-                            <span>Google Scholar</span>
-                            <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                          </a>
+                        <Link
+                          to="/faculty/moumita-saharay"
+                          className="tactile-btn w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-semibold text-[var(--bg-surface)] hover:bg-[var(--brand-secondary)] hover:text-white"
+                        >
+                          <span>View Complete Faculty Profile</span>
+                          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        </Link>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                            Academic Profiles
+                          </span>
+                          <SocialLinks />
                         </div>
-                        <SocialLinks />
                       </div>
                     </div>
                   </div>
@@ -276,22 +351,30 @@ export const TeamPage: React.FC = () => {
                     </div>
 
                     <div className="space-y-4">
-                      {PI_EDUCATION.map((edu) => (
-                        <div
+                      {PI_EDUCATION.map((edu, index) => (
+                        <motion.div
                           key={edu.degree}
-                          className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/60 p-4"
+                          initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+                          whileInView={{ opacity: 1, y: 0 }}
+                          viewport={{ once: true, amount: 0.25 }}
+                          transition={{
+                            duration: 0.4,
+                            delay: prefersReducedMotion ? 0 : index * 0.08,
+                            ease: [0.16, 1, 0.3, 1],
+                          }}
+                          className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/60 p-4 transition-all duration-300 hover:border-[var(--brand-secondary)]/45 hover:bg-[var(--bg-surface)] hover:shadow-sm"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-display text-sm font-bold text-[var(--text-primary)]">
                               {edu.degree}
                             </span>
                             {edu.year && (
-                              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                              <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
                                 {edu.year}
                               </span>
                             )}
                           </div>
-                          <p className="mt-1 text-xs sm:text-sm text-[var(--text-muted)]">
+                          <p className="mt-1.5 text-xs sm:text-sm text-[var(--text-muted)]">
                             {edu.institution}
                           </p>
                           {edu.thesis && (
@@ -299,7 +382,7 @@ export const TeamPage: React.FC = () => {
                               Thesis: “{edu.thesis}”
                             </p>
                           )}
-                        </div>
+                        </motion.div>
                       ))}
                     </div>
                   </div>
@@ -315,26 +398,81 @@ export const TeamPage: React.FC = () => {
                       </h2>
                     </div>
 
-                    <ol className="relative border-l border-[var(--border-subtle)] ml-2 space-y-6">
-                      {PI_EXPERIENCE.map((item) => (
-                        <li key={`${item.period}-${item.role}`} className="pl-6 relative">
-                          <span
-                            className={`absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full border-2 ${
+                    <ol ref={timelineRef} className="relative ml-2.5 space-y-5">
+                      {/* Static background rail */}
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-[var(--border-subtle)]"
+                      />
+                      {/* Scroll-driven animated gradient progress rail */}
+                      <motion.span
+                        aria-hidden="true"
+                        style={
+                          prefersReducedMotion
+                            ? undefined
+                            : { scaleY: smoothTimelineProgress, originY: 0 }
+                        }
+                        className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-gradient-to-b from-[var(--brand-tertiary)] via-[var(--brand-secondary)] to-[var(--brand-primary)]"
+                      />
+
+                      {PI_EXPERIENCE.map((item, index) => (
+                        <motion.li
+                          key={`${item.period}-${item.role}`}
+                          initial={prefersReducedMotion ? false : { opacity: 0, x: 18 }}
+                          whileInView={{ opacity: 1, x: 0 }}
+                          viewport={{ once: true, amount: 0.2 }}
+                          transition={{
+                            duration: 0.45,
+                            delay: prefersReducedMotion ? 0 : index * 0.08,
+                            ease: [0.16, 1, 0.3, 1],
+                          }}
+                          className="group relative pl-7"
+                        >
+                          {/* Animated milestone node */}
+                          <motion.span
+                            initial={prefersReducedMotion ? false : { scale: 0 }}
+                            whileInView={{ scale: 1 }}
+                            viewport={{ once: true, amount: 0.2 }}
+                            transition={{
+                              type: 'spring',
+                              stiffness: 360,
+                              damping: 22,
+                              delay: prefersReducedMotion ? 0 : index * 0.08 + 0.08,
+                            }}
+                            className={`absolute -left-[5px] top-5 h-3 w-3 rounded-full border-2 transition-transform duration-300 group-hover:scale-125 ${
                               item.current
-                                ? 'bg-[var(--brand-tertiary)] border-[var(--bg-surface)] ring-2 ring-[var(--brand-tertiary)]/30'
-                                : 'bg-[var(--bg-surface)] border-[var(--brand-secondary)]'
+                                ? 'bg-[var(--brand-tertiary)] border-[var(--bg-surface)] ring-4 ring-[var(--brand-tertiary)]/25'
+                                : 'bg-[var(--bg-surface)] border-[var(--brand-secondary)] group-hover:bg-[var(--brand-secondary)]'
                             }`}
                           />
-                          <span className="font-mono text-xs font-semibold text-[var(--brand-secondary)]">
-                            {item.period}
-                          </span>
-                          <h3 className="mt-0.5 font-display text-base font-bold text-[var(--text-primary)]">
-                            {item.role}
-                          </h3>
-                          <p className="mt-0.5 text-sm text-[var(--text-muted)] leading-relaxed">
-                            {item.institution}
-                          </p>
-                        </li>
+
+                          <div
+                            className={`rounded-xl border p-4 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:shadow-md ${
+                              item.current
+                                ? 'border-[var(--brand-tertiary)]/40 bg-[var(--bg-surface)] shadow-sm'
+                                : 'border-[var(--border-subtle)] bg-[var(--bg-page)]/60 group-hover:border-[var(--brand-secondary)]/45 group-hover:bg-[var(--bg-surface)]'
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--brand-secondary)]">
+                                {item.period}
+                              </span>
+                              {item.current && (
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--brand-tertiary)]/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--brand-tertiary)]">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-tertiary)] animate-pulse" />
+                                  Current Role
+                                </span>
+                              )}
+                            </div>
+
+                            <h3 className="mt-2 font-display text-base font-bold text-[var(--text-primary)] group-hover:text-[var(--brand-secondary)] transition-colors">
+                              {item.role}
+                            </h3>
+                            <p className="mt-1 text-sm text-[var(--text-muted)] leading-relaxed">
+                              {item.institution}
+                            </p>
+                          </div>
+                        </motion.li>
                       ))}
                     </ol>
                   </div>
@@ -402,11 +540,16 @@ export const TeamPage: React.FC = () => {
                     <p className="text-base text-[var(--text-primary)] leading-relaxed">
                       {selectedMember.topic}
                     </p>
+                    {selectedMember.researchSummary && (
+                      <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+                        {selectedMember.researchSummary}
+                      </p>
+                    )}
                   </div>
 
                   {/* Structured Optional Fields (Clean Placeholders until verified) */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/60 p-5 space-y-2">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div className="lg:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/60 p-5 space-y-2">
                       <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
                         <Users className="h-4 w-4 text-[var(--brand-secondary)]" strokeWidth={1.75} />
                         <span>Short Biography</span>
@@ -417,77 +560,93 @@ export const TeamPage: React.FC = () => {
                       </p>
                     </div>
 
-                    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/60 p-5 space-y-2">
-                      <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
-                        <Mail className="h-4 w-4 text-[var(--brand-secondary)]" strokeWidth={1.75} />
-                        <span>Institutional Email</span>
-                      </div>
-                      {selectedMember.email ? (
-                        <a
-                          href={`mailto:${selectedMember.email}`}
-                          className="font-mono text-sm text-[var(--brand-secondary)] hover:underline"
-                        >
-                          {selectedMember.email}
-                        </a>
-                      ) : (
-                        <p className="text-sm text-[var(--text-muted)]">
-                          Institutional email not yet published.
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/60 p-5 space-y-2">
-                      <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
-                        <Tag className="h-4 w-4 text-[var(--brand-tertiary)]" strokeWidth={1.75} />
-                        <span>Research Interests</span>
-                      </div>
-                      {selectedMember.researchInterests &&
-                      selectedMember.researchInterests.length > 0 ? (
-                        <div className="flex flex-wrap gap-2 pt-1">
-                          {selectedMember.researchInterests.map((item) => (
-                            <span
-                              key={item}
-                              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)]"
-                            >
-                              {item}
-                            </span>
-                          ))}
+                    <div className="lg:col-span-5 space-y-4">
+                      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/60 p-5 space-y-2">
+                        <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+                          <Tag className="h-4 w-4 text-[var(--brand-tertiary)]" strokeWidth={1.75} />
+                          <span>Research Interests</span>
                         </div>
-                      ) : (
-                        <p className="text-sm text-[var(--text-muted)]">
-                          Research interest tags pending verification.
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/60 p-5 space-y-2">
-                      <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
-                        <ArrowUpRight
-                          className="h-4 w-4 text-[var(--brand-secondary)]"
-                          strokeWidth={1.75}
-                        />
-                        <span>Academic Profile Links</span>
+                        {selectedMember.researchInterests &&
+                        selectedMember.researchInterests.length > 0 ? (
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            {selectedMember.researchInterests.map((item) => (
+                              <span
+                                key={item}
+                                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-xs text-[var(--text-primary)]"
+                              >
+                                {item}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-sm text-[var(--text-muted)]">
+                            Research interest tags pending verification.
+                          </p>
+                        )}
                       </div>
-                      {selectedMember.academicLinks && selectedMember.academicLinks.length > 0 ? (
-                        <div className="flex flex-wrap gap-3 pt-1">
-                          {selectedMember.academicLinks.map((link) => (
+
+                      <div className="flex flex-wrap items-stretch gap-4">
+                        <div className="flex-1 min-w-[220px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/60 px-4 py-3.5 space-y-1.5">
+                          <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+                            <Mail className="h-4 w-4 text-[var(--brand-secondary)]" strokeWidth={1.75} />
+                            <span>Institutional Email</span>
+                          </div>
+                          {selectedMember.email ? (
                             <a
-                              key={link.label}
-                              href={link.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--brand-secondary)] hover:underline"
+                              href={`mailto:${selectedMember.email}`}
+                              className="inline-flex items-center gap-2 font-mono text-xs sm:text-sm text-[var(--brand-secondary)] hover:underline break-all"
                             >
-                              <span>{link.label}</span>
-                              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                              <Mail className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                              <span>{selectedMember.email}</span>
                             </a>
-                          ))}
+                          ) : (
+                            <p className="text-xs text-[var(--text-muted)]">
+                              Institutional email not yet published.
+                            </p>
+                          )}
                         </div>
-                      ) : (
-                        <p className="text-sm text-[var(--text-muted)]">
-                          Academic profile links pending verification.
-                        </p>
-                      )}
+
+                        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/60 px-4 py-3.5 space-y-1.5">
+                          <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+                            <ArrowUpRight
+                              className="h-4 w-4 text-[var(--brand-secondary)]"
+                              strokeWidth={1.75}
+                            />
+                            <span>Profiles</span>
+                          </div>
+                          {selectedMember.academicLinks && selectedMember.academicLinks.length > 0 ? (
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              {selectedMember.academicLinks.map((link) => {
+                                const { brandColor, icon } = getAcademicLinkMeta(link.label);
+                                return (
+                                  <a
+                                    key={link.label}
+                                    href={link.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={link.label}
+                                    title={link.label}
+                                    className="group relative inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors duration-300 hover:border-transparent focus-visible:border-transparent"
+                                  >
+                                    <span
+                                      aria-hidden="true"
+                                      style={{ backgroundColor: brandColor }}
+                                      className="absolute inset-x-0 bottom-0 h-0 transition-all duration-300 ease-out group-hover:h-full group-focus-visible:h-full"
+                                    />
+                                    <span className="relative z-10 transition-colors duration-300 group-hover:text-white group-focus-visible:text-white">
+                                      {icon}
+                                    </span>
+                                  </a>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <p className="text-xs text-[var(--text-muted)]">
+                              Links pending verification.
+                            </p>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -507,7 +666,7 @@ export const TeamPage: React.FC = () => {
                   <div className="flex items-center gap-2 mb-5">
                     <Users className="h-4 w-4 text-[var(--brand-secondary)]" strokeWidth={1.75} />
                     <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
-                      Current Ph.D. Scholars
+                      Current Researchers &amp; Scholars
                     </h2>
                   </div>
 

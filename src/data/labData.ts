@@ -144,6 +144,7 @@ export interface Scholar {
   name: string;
   role: string;
   topic: string;
+  researchSummary?: string;
   photoUrl?: string;
   email?: string;
   shortBio?: string;
@@ -1178,6 +1179,52 @@ export const PHD_SCHOLARS: Scholar[] = [
     name: 'Aarti Kumari',
     role: 'Ph.D. Scholar',
     topic: 'Computational Approach to Produce Smart Materials from Spider Silk Protein',
+  },
+  {
+    id: 'sayandeep-majumdar',
+    name: 'Sayandeep Majumdar',
+    role: 'M.Sc. Student (Systems and Computational Biology)',
+    topic: 'Structural Property Prediction Using Available Silk Protein Sequences',
+    photoUrl: '/team/sayandeep-majumdar.jpg',
+    researchSummary:
+      'This research focuses on investigating the relationship between amino acid sequences and structural properties of silk proteins using computational and machine learning approaches. The study involves protein sequence data curation, comparative sequence analysis, structural modelling and molecular dynamics simulations. The research aims to integrate sequence-derived features and simulation-derived structural descriptors, such as the radius of gyration, into machine learning models. This approach could facilitate rapid structural property prediction and contribute towards the computational design of novel silk-based biomaterials.',
+    email: '25lcms07@uohyd.ac.in',
+    shortBio:
+      'I am a postgraduate student pursuing an M.Sc. in Systems and Computational Biology at the University of Hyderabad. I hold a B.Sc. (Honours) in Microbiology from St. Xavier’s College (Autonomous), Kolkata. My academic interests lie at the intersection of biological sciences, computational modelling, data science and artificial intelligence. I previously completed a research internship at the Department of Bioinformatics, Pondicherry University, where I worked on molecular modelling, molecular dynamics simulations and virtual screening of dihydrodipicolinate reductase (DapB) in Klebsiella pneumoniae. My current research focuses on integrating bioinformatics, molecular simulations and machine learning approaches to investigate sequence–structure–property relationships in silk proteins. I am particularly interested in applying computational and data-driven methodologies to address complex biological problems and facilitate predictive modelling of biological systems.',
+    researchInterests: [
+      'Computational Biology and Bioinformatics',
+      'Machine Learning and Deep Learning',
+      'Molecular Modelling and Dynamics Simulations',
+      'Protein Sequence–Structure–Property Relationships',
+      'Biological Data Science',
+    ],
+    academicLinks: [
+      {
+        label: 'LinkedIn',
+        url: 'https://www.linkedin.com/in/sayandeepmajumdar',
+      },
+    ],
+  },
+  {
+    id: 'subhadeep-sardar',
+    name: 'Subhadeep Sardar',
+    role: 'Ph.D. Scholar',
+    topic: 'Molecular Dynamics Simulations & AI/ML in Biological Research (Topic to be finalized)',
+    photoUrl: '/team/subhadeep-sardar.jpg',
+    email: '26lsph53@uohyd.ac.in',
+    shortBio:
+      'I have completed my M.Sc. in Biotechnology from Babasaheb Bhimrao Ambedkar University (BBAU), Lucknow. My graduation was also in Biotechnology from JIS University, Kolkata. I have also qualified CSIR-UGC NET in Life Sciences. During my master’s dissertation, I worked on protein–protein interactions using computational approaches, including molecular docking, protein structure modelling and molecular dynamics simulations. I have experience with tools such as GROMACS, AutoDock and HADDOCK. Currently, I am pursuing my Ph.D. at the University of Hyderabad, where I am interested in molecular dynamics simulations and the application of AI/ML in biological research.',
+    researchInterests: [
+      'Molecular Dynamics Simulations',
+      'Structural Bioinformatics',
+      'Artificial Intelligence and Machine Learning',
+    ],
+    academicLinks: [
+      {
+        label: 'LinkedIn',
+        url: 'https://www.linkedin.com/in/subhadeep-sardar-61540a360',
+      },
+    ],
   },
 ];
 
