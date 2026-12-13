@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { ThemeProvider } from './context/ThemeContext';
@@ -8,6 +8,7 @@ import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { AnnouncementBar } from './components/sections/AnnouncementBar';
 import { LabPreloader } from './components/common/LabPreloader';
+import { SmoothScrollManager } from './components/common/SmoothScrollManager';
 import mmsLabLogo from './assets/mms-lab-logo.png';
 import { HomePage } from './pages/HomePage';
 
@@ -19,6 +20,9 @@ const PublicationsPage = lazy(() =>
 );
 const TeamPage = lazy(() =>
   import('./pages/TeamPage').then((m) => ({ default: m.TeamPage }))
+);
+const ActivitiesPage = lazy(() =>
+  import('./pages/ActivitiesPage').then((m) => ({ default: m.ActivitiesPage }))
 );
 const FacultyProfilePage = lazy(() =>
   import('./pages/FacultyProfilePage').then((m) => ({ default: m.FacultyProfilePage }))
@@ -38,14 +42,6 @@ const RouteFallback: React.FC = () => (
     Loading page…
   </div>
 );
-
-const ScrollToTop: React.FC = () => {
-  const { pathname } = useLocation();
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  }, [pathname]);
-  return null;
-};
 
 const AppShell: React.FC<{
   activeModel: MoleculeType;
@@ -92,6 +88,7 @@ const AppShell: React.FC<{
             <Route path="/pi" element={<FacultyProfilePage />} />
             <Route path="/faculty/moumita-saharay" element={<FacultyProfilePage />} />
             <Route path="/team" element={<TeamPage />} />
+            <Route path="/activities" element={<ActivitiesPage />} />
             <Route path="/contact" element={<ContactOpportunitiesPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
@@ -112,7 +109,7 @@ export const App: React.FC = () => {
         <MotionConfig reducedMotion="user">
           <LabPreloader logoSrc={mmsLabLogo} />
           <BrowserRouter>
-            <ScrollToTop />
+            <SmoothScrollManager />
             <AppShell activeModel={activeModel} onSelectModel={setActiveModel} />
           </BrowserRouter>
         </MotionConfig>

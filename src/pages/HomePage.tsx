@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -39,6 +41,7 @@ const PILLAR_ICONS: Record<MoleculeType, React.ReactNode> = {
 const METRIC_ICONS = [BookOpen, Award, FlaskConical, Landmark];
 
 export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }) => {
+  const pageRef = useRef<HTMLDivElement | null>(null);
   const {
     labIdentity: LAB_IDENTITY,
     heroMetrics: HERO_METRICS,
@@ -51,13 +54,52 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
   const latestPub = PUBLICATIONS[0];
   const activeGrant = FUNDED_PROJECTS[0];
 
+  useEffect(() => {
+    const root = pageRef.current;
+    if (!root) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    gsap.registerPlugin(ScrollTrigger);
+    const ctx = gsap.context(() => {
+      gsap.from('.gsap-hero-metric', {
+        y: 22,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: '.gsap-hero-metrics-grid',
+          start: 'top 90%',
+          once: true,
+        },
+      });
+
+      gsap.from('.gsap-pillar-card', {
+        y: 28,
+        opacity: 0,
+        duration: 0.7,
+        stagger: 0.12,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: '.gsap-pillars-grid',
+          start: 'top 85%',
+          once: true,
+        },
+      });
+    }, root);
+
+    return () => ctx.revert();
+  }, []);
+
   const handlePreviewModel = (model: MoleculeType) => {
     onSelectModel(model);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
-    <div>
+    <div ref={pageRef}>
       <SeoHead
         title="Molecular Modelling & Simulations Lab | University of Hyderabad"
         description="Explore the Molecular Modelling & Simulations Lab at the University of Hyderabad, led by Dr. Moumita Saharay, focusing on computational approaches to biomaterials, bioenergy and biomimetic materials."
@@ -103,8 +145,8 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
               transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
               className="lg:col-span-6 flex flex-col justify-center space-y-6"
             >
-              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 w-fit">
-                <span className="h-2 w-2 rounded-full bg-[var(--brand-secondary)]" />
+              <div className="inline-flex items-center gap-2.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 w-fit shadow-sm">
+                <span className="h-2 w-2 rounded-[2px] bg-[var(--brand-secondary)]" />
                 <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-[var(--brand-primary)]">
                   DEPT. OF SYSTEMS &amp; COMPUTATIONAL BIOLOGY · UoH
                 </span>
@@ -155,13 +197,13 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
           </div>
 
           {/* Unified Compact Horizontal KPI Strip */}
-          <div className="mt-10 lg:mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="gsap-hero-metrics-grid mt-10 lg:mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4">
             {HERO_METRICS.map((metric, idx) => {
               const Icon = METRIC_ICONS[idx % METRIC_ICONS.length];
               return (
                 <div
                   key={metric.label}
-                  className="bg-white dark:bg-[#0C2134] border border-[#C2E1F7] dark:border-[#183650] rounded-xl px-5 py-4 shadow-sm hover:border-[#0284C7] hover:-translate-y-0.5 transition-all flex items-center gap-3.5 text-left"
+                  className="gsap-hero-metric bg-white dark:bg-[#0C2134] border border-[#C2E1F7] dark:border-[#183650] rounded-xl px-5 py-4 shadow-sm hover:border-[#0284C7] hover:-translate-y-0.5 transition-all flex items-center gap-3.5 text-left"
                 >
                   <div className="w-10 h-10 rounded-lg bg-[#E8F6FF] dark:bg-[#102A43] text-[#0C4A6E] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
                     <Icon className="h-[18px] w-[18px]" strokeWidth={1.9} />
@@ -205,11 +247,11 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="gsap-pillars-grid grid grid-cols-1 md:grid-cols-3 gap-6">
             {RESEARCH_PILLARS.map((pillar) => (
               <article
                 key={pillar.id}
-                className="scientific-card group rounded-2xl p-6 sm:p-7 flex flex-col justify-between"
+                className="gsap-pillar-card scientific-card group rounded-2xl p-6 sm:p-7 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between mb-5">

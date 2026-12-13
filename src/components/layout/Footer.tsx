@@ -9,6 +9,7 @@ const FOOTER_LINKS = [
   { label: 'Research & Methods', to: '/research' },
   { label: 'Publications', to: '/publications' },
   { label: 'Meet the Team', to: '/team' },
+  { label: 'Activities & Gallery', to: '/activities' },
   { label: 'Contact & Opportunities', to: '/contact' },
 ];
 

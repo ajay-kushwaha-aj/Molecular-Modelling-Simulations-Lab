@@ -17,6 +17,7 @@ const ENTITY_TABLES: Record<string, string> = {
   people: 'people',
   projects: 'projects',
   announcements: 'announcements',
+  activities: 'activities',
 };
 
 const MAX_IMAGE_BYTES = 600 * 1024; // 600 KB strict cap for raster images
@@ -110,6 +111,7 @@ export async function handleUpsertEntity(
     'featured_image_url',
     'document_url',
     'external_url',
+    'internal_route',
     'orcid_url',
     'google_scholar_url',
     'linkedin_url',
@@ -120,19 +122,32 @@ export async function handleUpsertEntity(
       return errorResponse(`Unsafe or invalid URL in field "${field}".`, 400, corsHeaders);
     }
   }
-  for (const textField of ['title', 'full_name', 'name', 'journal', 'summary', 'description']) {
+  for (const textField of [
+    'title',
+    'full_name',
+    'name',
+    'role_title',
+    'journal',
+    'abstract',
+    'short_bio',
+    'research_topic',
+    'summary',
+    'description',
+    'full_content',
+    'location',
+  ]) {
     if (typeof body[textField] === 'string') {
-      body[textField] = sanitizeText(body[textField], textField === 'description' ? 3000 : 300);
+      const maxLen =
+        textField === 'description' || textField === 'full_content' || textField === 'abstract'
+          ? 5000
+          : 500;
+      body[textField] = sanitizeText(body[textField], maxLen);
     }
   }
 
-  // Content Editor publishing guard: only ADMIN can publish directly unless status is 'draft'
+  // Content Editor publishing guard: only ADMIN can publish or archive; editors can only save drafts
   const requestedStatus = (body.status as string) || 'draft';
-  if (
-    user.role === 'EDITOR' &&
-    requestedStatus === 'published' &&
-    body._allowEditorPublish !== true
-  ) {
+  if (user.role === 'EDITOR' && requestedStatus !== 'draft') {
     return errorResponse(
       'Editors can save drafts; publishing requires Principal Investigator (ADMIN) approval.',
       403,
@@ -432,6 +447,56 @@ export async function handleUpsertEntity(
           body.expiry_date || null,
           body.author_name || user.name,
           body.is_featured ? 1 : 0,
+          requestedStatus,
+          publishedAt,
+          user.email
+        )
+        .run();
+    }
+  } else if (entity === 'activities') {
+    const existing = await env.DB.prepare('SELECT * FROM activities WHERE id = ?').bind(recordId).first();
+    if (existing) {
+      await recordRevision(env.DB, 'activities', recordId, existing, user.email, 'Updated activity photo');
+      await env.DB.prepare(
+        `UPDATE activities SET
+          title = ?, category = ?, date_label = ?, location = ?, description = ?,
+          image_url = ?, is_featured = ?, display_order = ?,
+          status = ?, published_at = COALESCE(?, published_at), updated_by = ?, updated_at = ?
+         WHERE id = ?`
+      )
+        .bind(
+          String(body.title || ''),
+          String(body.category || 'Lab Life'),
+          String(body.date_label || ''),
+          body.location || null,
+          String(body.description || ''),
+          String(body.image_url || ''),
+          body.is_featured ? 1 : 0,
+          Number(body.display_order || 0),
+          requestedStatus,
+          publishedAt,
+          user.email,
+          nowIso,
+          recordId
+        )
+        .run();
+    } else {
+      await env.DB.prepare(
+        `INSERT INTO activities (
+          id, title, category, date_label, location, description, image_url,
+          is_featured, display_order, status, published_at, updated_by
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+        .bind(
+          recordId,
+          String(body.title || ''),
+          String(body.category || 'Lab Life'),
+          String(body.date_label || ''),
+          body.location || null,
+          String(body.description || ''),
+          String(body.image_url || ''),
+          body.is_featured ? 1 : 0,
+          Number(body.display_order || 0),
           requestedStatus,
           publishedAt,
           user.email

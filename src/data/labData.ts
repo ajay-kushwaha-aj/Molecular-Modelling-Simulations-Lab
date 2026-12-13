@@ -169,6 +169,23 @@ export interface LabNotification {
   externalUrl?: string;
 }
 
+export type ActivityCategory =
+  | 'Lab Life'
+  | 'Events & Conferences'
+  | 'Workshops & Talks'
+  | 'Milestones';
+
+export interface LabActivityItem {
+  id: string;
+  title: string;
+  category: ActivityCategory;
+  dateLabel: string;
+  location?: string;
+  description: string;
+  imageUrl: string;
+  isFeatured?: boolean;
+}
+
 export interface FacultyResearchArea {
   label: string;
   title: string;
@@ -1229,6 +1246,8 @@ export const PHD_SCHOLARS: Scholar[] = [
 ];
 
 export const ALUMNI_MEMBERS: AlumniMember[] = [];
+
+export const LAB_ACTIVITIES: LabActivityItem[] = [];
 
 export const VISUALIZATION_GALLERY: VisualizationGalleryItem[] = [
   {

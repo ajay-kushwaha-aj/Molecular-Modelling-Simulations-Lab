@@ -4,6 +4,7 @@ import {
   Archive,
   Bell,
   BookOpen,
+  Camera,
   CheckCircle2,
   Cpu,
   ExternalLink,
@@ -54,6 +55,7 @@ type AdminTab =
   | 'methods'
   | 'projects'
   | 'announcements'
+  | 'activities'
   | 'media'
   | 'homepage'
   | 'settings'
@@ -68,6 +70,7 @@ const NAV_ITEMS: Array<{ id: AdminTab; label: string; icon: React.ComponentType<
   { id: 'methods', label: 'Methodologies', icon: Cpu },
   { id: 'projects', label: 'Projects & Grants', icon: Sparkles },
   { id: 'announcements', label: 'Announcements & News', icon: Bell },
+  { id: 'activities', label: 'Activities & Gallery', icon: Camera },
   { id: 'media', label: 'Media Library (R2)', icon: ImageIcon },
   { id: 'homepage', label: 'Homepage Manager', icon: Home },
   { id: 'settings', label: 'Website Settings & SEO', icon: Settings },
@@ -261,6 +264,7 @@ export const AdminPortalPage: React.FC = () => {
                     { label: 'Add Team Member', tab: 'people' },
                     { label: 'Add Project', tab: 'projects' },
                     { label: 'Create Announcement', tab: 'announcements' },
+                    { label: 'Add Activity Photo', tab: 'activities' },
                     { label: 'Upload Media', tab: 'media' },
                     { label: 'Edit Homepage', tab: 'homepage' },
                   ] as const
@@ -334,7 +338,8 @@ export const AdminPortalPage: React.FC = () => {
           activeTab === 'pillars' ||
           activeTab === 'methods' ||
           activeTab === 'projects' ||
-          activeTab === 'announcements') && (
+          activeTab === 'announcements' ||
+          activeTab === 'activities') && (
             <EntityManager key={activeTab} entity={activeTab} user={user} onNotify={notify} />
           )}
 
@@ -349,7 +354,7 @@ export const AdminPortalPage: React.FC = () => {
 };
 
 const EntityManager: React.FC<{
-  entity: 'publications' | 'people' | 'pillars' | 'methods' | 'projects' | 'announcements';
+  entity: 'publications' | 'people' | 'pillars' | 'methods' | 'projects' | 'announcements' | 'activities';
   user: AdminUser;
   onNotify: (msg: string) => void;
 }> = ({ entity, user, onNotify }) => {
@@ -479,6 +484,18 @@ const EntityManager: React.FC<{
         duration: '',
         project_status: 'Active',
         description: '',
+        display_order: items.length + 1,
+      };
+    }
+    if (entity === 'activities') {
+      return {
+        title: '',
+        category: 'Lab Life',
+        date_label: String(new Date().getFullYear()),
+        location: 'University of Hyderabad',
+        description: '',
+        image_url: '',
+        is_featured: 0,
         display_order: items.length + 1,
       };
     }

@@ -23,6 +23,7 @@ export async function handlePublicBootstrap(
     peopleRes,
     projectsRes,
     announcementsRes,
+    activitiesRes,
     contactRow,
   ] = await Promise.all([
     env.DB.prepare('SELECT * FROM site_settings WHERE id = ?').bind('default').first<Record<string, unknown>>(),
@@ -35,6 +36,11 @@ export async function handlePublicBootstrap(
     env.DB.prepare(
       "SELECT * FROM announcements WHERE status = 'published' AND (expiry_date IS NULL OR expiry_date = '' OR expiry_date >= date('now')) ORDER BY is_featured DESC, created_at DESC"
     ).all<Record<string, unknown>>(),
+    env.DB.prepare(
+      "SELECT * FROM activities WHERE status = 'published' ORDER BY is_featured DESC, display_order ASC, created_at DESC"
+    )
+      .all<Record<string, unknown>>()
+      .catch(() => ({ results: [] })),
     env.DB.prepare("SELECT * FROM contact_opportunities WHERE id = 'default' AND status = 'published'").first<Record<string, unknown>>(),
   ]);
 
@@ -112,6 +118,16 @@ export async function handlePublicBootstrap(
       associated_members: safeJsonParse(proj.associated_members_json as string, []),
     })),
     announcements: announcementsRes.results || [],
+    activities: (activitiesRes.results || []).map((act) => ({
+      id: act.id,
+      title: act.title,
+      category: act.category,
+      dateLabel: act.date_label,
+      location: act.location || undefined,
+      description: act.description,
+      imageUrl: act.image_url,
+      isFeatured: Boolean(act.is_featured),
+    })),
     contact: contactRow
       ? {
           ...contactRow,

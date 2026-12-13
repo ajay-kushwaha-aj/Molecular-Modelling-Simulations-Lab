@@ -413,7 +413,7 @@ export const ContactOpportunitiesPage: React.FC = () => {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Your full name"
-                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/50 px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-secondary)] focus:outline-none"
+                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-secondary)] focus:ring-2 focus:ring-[var(--brand-secondary)]/25 focus:outline-none transition-colors"
                   />
                 </div>
 
@@ -431,7 +431,7 @@ export const ContactOpportunitiesPage: React.FC = () => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@institution.edu"
-                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/50 px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-secondary)] focus:outline-none"
+                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-secondary)] focus:ring-2 focus:ring-[var(--brand-secondary)]/25 focus:outline-none transition-colors"
                   />
                 </div>
 
@@ -446,10 +446,14 @@ export const ContactOpportunitiesPage: React.FC = () => {
                     id="enquiry-position"
                     value={position}
                     onChange={(e) => setPosition(e.target.value)}
-                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/50 px-4 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--brand-secondary)] focus:outline-none"
+                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--brand-secondary)] focus:ring-2 focus:ring-[var(--brand-secondary)]/25 focus:outline-none transition-colors"
                   >
                     {ENQUIRY_POSITIONS.map((opt) => (
-                      <option key={opt} value={opt}>
+                      <option
+                        key={opt}
+                        value={opt}
+                        className="bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                      >
                         {opt}
                       </option>
                     ))}
@@ -467,10 +471,14 @@ export const ContactOpportunitiesPage: React.FC = () => {
                     id="enquiry-interest"
                     value={interest}
                     onChange={(e) => setInterest(e.target.value)}
-                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/50 px-4 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--brand-secondary)] focus:outline-none"
+                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--brand-secondary)] focus:ring-2 focus:ring-[var(--brand-secondary)]/25 focus:outline-none transition-colors"
                   >
                     {RESEARCH_TOPICS.map((topic) => (
-                      <option key={topic} value={topic}>
+                      <option
+                        key={topic}
+                        value={topic}
+                        className="bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                      >
                         {topic}
                       </option>
                     ))}
@@ -493,7 +501,7 @@ export const ContactOpportunitiesPage: React.FC = () => {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Briefly introduce your academic background, research interests, and how they relate to the MMS Lab..."
-                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/50 px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-secondary)] focus:outline-none"
+                  className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 py-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-secondary)] focus:ring-2 focus:ring-[var(--brand-secondary)]/25 focus:outline-none transition-colors"
                 />
               </div>
 

@@ -5,6 +5,7 @@ import {
   FACULTY_PROFILE,
   FUNDED_PROJECTS,
   HERO_METRICS,
+  LAB_ACTIVITIES,
   LAB_IDENTITY,
   LAB_NOTIFICATIONS,
   PHD_SCHOLARS,
@@ -16,6 +17,7 @@ import {
   type FacultyProfileData,
   type GrantProject,
   type HeroMetric,
+  type LabActivityItem,
   type LabIdentity,
   type LabNotification,
   type MethodItem,
@@ -39,6 +41,7 @@ export interface CmsState {
   alumni: AlumniMember[];
   projects: GrantProject[];
   announcements: LabNotification[];
+  activities: LabActivityItem[];
   facultyProfile: FacultyProfileData;
   socialLinks: SocialLinkItem[];
   refresh: () => Promise<void>;
@@ -56,6 +59,7 @@ const DEFAULT_STATE: CmsState = {
   alumni: ALUMNI_MEMBERS,
   projects: FUNDED_PROJECTS,
   announcements: LAB_NOTIFICATIONS,
+  activities: LAB_ACTIVITIES,
   facultyProfile: FACULTY_PROFILE,
   socialLinks: SOCIAL_LINKS,
   refresh: async () => {},
@@ -76,6 +80,7 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     alumni: ALUMNI_MEMBERS,
     projects: FUNDED_PROJECTS,
     announcements: LAB_NOTIFICATIONS,
+    activities: LAB_ACTIVITIES,
     facultyProfile: FACULTY_PROFILE,
     socialLinks: SOCIAL_LINKS,
   });
@@ -94,6 +99,7 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const people = data.people as Array<Record<string, unknown>> | undefined;
       const projects = data.projects as GrantProject[] | undefined;
       const announcements = data.announcements as Array<Record<string, unknown>> | undefined;
+      const activities = data.activities as LabActivityItem[] | undefined;
 
       setState((prev) => {
         const nextIdentity: LabIdentity = settings
@@ -176,6 +182,7 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
           alumni: nextAlumni,
           projects: projects && projects.length > 0 ? projects : prev.projects,
           announcements: nextAnnouncements,
+          activities: activities && activities.length > 0 ? activities : prev.activities,
         };
       });
     } catch {

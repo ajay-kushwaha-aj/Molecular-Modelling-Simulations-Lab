@@ -35,7 +35,11 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     const canonicalUrl = `${origin}${path}`;
 
     upsertMeta('name', 'description', description);
-    upsertMeta('name', 'robots', 'index, follow');
+    upsertMeta(
+      'name',
+      'robots',
+      'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'
+    );
 
     upsertMeta('property', 'og:type', ogType);
     upsertMeta('property', 'og:title', title);
@@ -47,7 +51,7 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
       'Molecular Modelling & Simulations Lab · University of Hyderabad'
     );
 
-    upsertMeta('name', 'twitter:card', 'summary');
+    upsertMeta('name', 'twitter:card', 'summary_large_image');
     upsertMeta('name', 'twitter:title', title);
     upsertMeta('name', 'twitter:description', description);
 

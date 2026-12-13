@@ -28,8 +28,9 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
               {eyebrow}
             </span>
             {badge && (
-              <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
-                {badge}
+              <span className="inline-flex items-center gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-muted)] shadow-sm">
+                <span className="h-1.5 w-1.5 rounded-[2px] bg-[var(--brand-secondary)]" />
+                <span>{badge}</span>
               </span>
             )}
           </div>

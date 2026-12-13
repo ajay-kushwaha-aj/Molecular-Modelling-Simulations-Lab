@@ -8,10 +8,10 @@ export function getCorsHeaders(request: Request, env: Env): Record<string, strin
     .map((s) => s.trim())
     .filter(Boolean);
 
-  const allowOrigin = allowed.includes(origin) ? origin : allowed[0] || '*';
+  const allowOrigin = allowed.includes(origin) ? origin : '';
 
   return {
-    'Access-Control-Allow-Origin': allowOrigin,
+    ...(allowOrigin ? { 'Access-Control-Allow-Origin': allowOrigin } : {}),
     'Access-Control-Allow-Credentials': 'true',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',

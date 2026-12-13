@@ -1,0 +1,31 @@
+# Molecular Modelling & Simulations Lab (MMS Lab) — University of Hyderabad
+
+> Official research group portal of the Molecular Modelling & Simulations Lab, led by Dr. Moumita Saharay, Assistant Professor in the Department of Systems and Computational Biology, School of Life Sciences, University of Hyderabad, India.
+
+## Core Identity
+- **Lab Name:** Molecular Modelling & Simulations Lab (MMS Lab)
+- **Principal Investigator:** Dr. Moumita Saharay (Ph.D., JNCASR Bengaluru; Postdoctoral experience at Oak Ridge National Laboratory & Michigan State University)
+- **Department & Institution:** Department of Systems and Computational Biology, School of Life Sciences, University of Hyderabad, Hyderabad, Telangana, India
+- **Location:** Office F-32, Laboratory S-68, School of Life Sciences, University of Hyderabad
+- **Contact:** moumitasaharay@uohyd.ac.in
+- **Website:** https://molecular-modelling-simulations-lab.vercel.app/
+
+## Primary Research Pillars
+1. **Smart Materials — Spider Silk Protein Hydrogels & Biomaterials:** Multiscale molecular dynamics simulations and machine learning to understand sequence–structure–property relationships, beta-sheet self-assembly, riboflavin cross-linking, and antibiotic transport in silk-based biomaterials.
+2. **Sustainable Bioenergy — Microbial Enzymes & Nanomaterials:** Atomistic modelling of cellulase immobilization on carbon nanotubes (SWCNT/MWCNT) and nanomaterials for biomass saccharification and biofuel production.
+3. **Biomineralization & CO2 Sequestration:** Molecular simulations of calcium carbonate (CaCO3) nucleation, mineral–organic interfaces, and supercritical carbon dioxide solvation dynamics.
+
+## Computational Methodologies
+- All-Atom & Coarse-Grained Molecular Dynamics (MD) Simulations (GROMACS, NAMD, LAMMPS)
+- Enhanced Sampling & Free Energy Calculations (Umbrella Sampling, Metadynamics, Steered MD)
+- Quantum Mechanics / Molecular Mechanics (QM/MM) & Ab Initio Molecular Dynamics
+- Protein Structure Modelling, Virtual Screening & Machine Learning Property Prediction
+
+## Key Pages
+- Home & 3D Molecular Stage: https://molecular-modelling-simulations-lab.vercel.app/
+- Research Pillars & Methods: https://molecular-modelling-simulations-lab.vercel.app/research
+- Publications & Citation Analytics: https://molecular-modelling-simulations-lab.vercel.app/publications
+- Faculty & Research Team: https://molecular-modelling-simulations-lab.vercel.app/team
+- Principal Investigator Profile: https://molecular-modelling-simulations-lab.vercel.app/faculty/moumita-saharay
+- Lab Activities & Gallery: https://molecular-modelling-simulations-lab.vercel.app/activities
+- Contact & PhD/MSc Opportunities: https://molecular-modelling-simulations-lab.vercel.app/contact

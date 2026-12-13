@@ -82,6 +82,10 @@ export async function syncGoogleScholarMetrics(
     extractAuthorId(settingsRow?.google_scholar_url) ||
     'plnN8WAAAAAJ';
 
+  if (!/^[a-zA-Z0-9_-]{6,32}$/.test(authorId)) {
+    throw new Error('Invalid Google Scholar author ID format.');
+  }
+
   const apiUrl = new URL('https://serpapi.com/search.json');
   apiUrl.searchParams.set('engine', 'google_scholar_author');
   apiUrl.searchParams.set('author_id', authorId);
@@ -255,6 +259,23 @@ export async function handleScholarSync(
   corsHeaders: Record<string, string>
 ): Promise<Response> {
   try {
+    // 5-minute cooldown guard to prevent accidental SerpApi quota exhaustion
+    const lastSync = await env.DB.prepare(
+      "SELECT created_at FROM audit_logs WHERE action = 'SCHOLAR_SYNC' ORDER BY created_at DESC LIMIT 1"
+    ).first<{ created_at: string }>();
+
+    if (lastSync?.created_at) {
+      const elapsedMs = Date.now() - new Date(`${lastSync.created_at}Z`).getTime();
+      if (!Number.isNaN(elapsedMs) && elapsedMs >= 0 && elapsedMs < 5 * 60 * 1000) {
+        const waitSec = Math.ceil((5 * 60 * 1000 - elapsedMs) / 1000);
+        return errorResponse(
+          `Google Scholar was recently synced. Please wait ${waitSec}s before syncing again.`,
+          429,
+          corsHeaders
+        );
+      }
+    }
+
     const result = await syncGoogleScholarMetrics(env, user);
     return jsonResponse({ ok: true, ...result }, 200, corsHeaders);
   } catch (err) {
