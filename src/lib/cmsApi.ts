@@ -98,9 +98,11 @@ export function resolveMediaUrl(url: string | null | undefined): string {
 
 export async function fetchPublicBootstrap(): Promise<Record<string, unknown> | null> {
   if (!API_BASE) return null;
-  return apiFetch<Record<string, unknown>>('/api/public/bootstrap', {
-    cache: 'no-store',
-  });
+  return apiFetch<Record<string, unknown>>(
+    '/api/public/bootstrap',
+    { cache: 'no-store' },
+    5000
+  );
 }
 
 export async function loginWithGoogle(

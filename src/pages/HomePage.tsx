@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import gsap from 'gsap';
@@ -25,7 +25,9 @@ import {
   type MoleculeType,
 } from '../data/labData';
 import { useCmsData } from '../context/CmsDataContext';
-import { MolecularStage } from '../components/three/MolecularStage';
+const MolecularStage = lazy(() =>
+  import('../components/three/MolecularStage').then((m) => ({ default: m.MolecularStage }))
+);
 import { RotatingHeroWord } from '../components/common/RotatingHeroWord';
 import { SeoHead } from '../components/common/SeoHead';
 import piPhoto from '../assets/pi-moumita-saharay.jpg';
@@ -197,7 +199,15 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
               transition={{ duration: 0.6, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
               className="lg:col-span-6"
             >
-              <MolecularStage activeModel={activeModel} onSelectModel={onSelectModel} />
+              <Suspense
+                fallback={
+                  <div className="flex h-[420px] sm:h-[480px] items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/70 font-mono text-xs text-[var(--text-muted)]">
+                    Loading 3D Molecular Stage…
+                  </div>
+                }
+              >
+                <MolecularStage activeModel={activeModel} onSelectModel={onSelectModel} />
+              </Suspense>
             </motion.div>
           </div>
 

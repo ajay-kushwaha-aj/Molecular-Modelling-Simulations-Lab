@@ -8,6 +8,9 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
+            if (id.includes('3dmol')) {
+              return '3dmol-vendor';
+            }
             if (id.includes('three') || id.includes('@react-three')) {
               return 'three-vendor';
             }
