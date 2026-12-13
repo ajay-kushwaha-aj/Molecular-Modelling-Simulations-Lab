@@ -6,7 +6,6 @@ import {
   fetchAdminMe,
   fetchUsageStats,
   listAdminEntity,
-  listMediaAdmin,
   logoutAdmin,
   syncGoogleScholar,
   type AdminUser,
@@ -46,6 +45,7 @@ export const AdminPortalPage: React.FC = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<AdminUser | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<AdminTabId>('overview');
   const [settingsSubTab, setSettingsSubTab] = useState<SettingsSubTab>('settings');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -63,7 +63,8 @@ export const AdminPortalPage: React.FC = () => {
   const [projects, setProjects] = useState<Array<Record<string, unknown>>>([]);
   const [activities, setActivities] = useState<Array<Record<string, unknown>>>([]);
   const [mediaCount, setMediaCount] = useState<number | undefined>(undefined);
-  const [loadingEntities, setLoadingEntities] = useState(true);
+  const [loadedEntities, setLoadedEntities] = useState<Record<string, boolean>>({});
+  const [loadingEntity, setLoadingEntity] = useState<string | null>(null);
 
   const [createSignals, setCreateSignals] = useState({
     announcements: 0,
@@ -76,49 +77,84 @@ export const AdminPortalPage: React.FC = () => {
     setToast({ message, variant });
   }, []);
 
-  useEffect(() => {
+  const verifySession = useCallback(() => {
+    setCheckingAuth(true);
+    setAuthError(null);
     fetchAdminMe()
       .then((res) => {
         setUser(res.user);
         setCheckingAuth(false);
       })
-      .catch(() => {
-        navigate('/admin/login', { replace: true });
+      .catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : '';
+        if (
+          msg.includes('Not authenticated') ||
+          msg.includes('Authentication required') ||
+          msg.includes('401') ||
+          msg.includes('not configured')
+        ) {
+          navigate('/admin/login', { replace: true });
+          return;
+        }
+        setAuthError(msg || 'Unable to reach the admin server.');
+        setCheckingAuth(false);
       });
   }, [navigate]);
 
-  const loadAllData = useCallback(async () => {
-    setLoadingEntities(true);
-    try {
-      const [dashRes, usageRes, annRes, pubRes, pplRes, projRes, actRes, mediaRes] =
-        await Promise.allSettled([
-          fetchAdminDashboard(),
-          fetchUsageStats(),
-          listAdminEntity('announcements'),
-          listAdminEntity('publications'),
-          listAdminEntity('people'),
-          listAdminEntity('projects'),
-          listAdminEntity('activities'),
-          listMediaAdmin(),
-        ]);
+  useEffect(() => {
+    verifySession();
+  }, [verifySession]);
 
-      if (dashRes.status === 'fulfilled') setDashboard(dashRes.value);
-      if (usageRes.status === 'fulfilled') setUsage(usageRes.value);
-      if (annRes.status === 'fulfilled') setAnnouncements(annRes.value.items);
-      if (pubRes.status === 'fulfilled') setPublications(pubRes.value.items);
-      if (pplRes.status === 'fulfilled') setPeople(pplRes.value.items);
-      if (projRes.status === 'fulfilled') setProjects(projRes.value.items);
-      if (actRes.status === 'fulfilled') setActivities(actRes.value.items);
-      if (mediaRes.status === 'fulfilled') setMediaCount(mediaRes.value.items.length);
-    } finally {
-      setLoadingEntities(false);
-    }
-  }, []);
-
+  // Initial load: only lightweight dashboard stats (1 call) + usage in background
   useEffect(() => {
     if (!user) return;
-    void loadAllData();
-  }, [user, loadAllData]);
+    fetchAdminDashboard()
+      .then(setDashboard)
+      .catch(() => {});
+    fetchUsageStats()
+      .then(setUsage)
+      .catch(() => {});
+  }, [user]);
+
+  // On-demand entity loading when a tab is opened
+  useEffect(() => {
+    if (!user) return;
+    if (
+      activeTab !== 'announcements' &&
+      activeTab !== 'publications' &&
+      activeTab !== 'people' &&
+      activeTab !== 'projects' &&
+      activeTab !== 'activities'
+    ) {
+      return;
+    }
+    if (loadedEntities[activeTab]) return;
+
+    let active = true;
+    setLoadingEntity(activeTab);
+    listAdminEntity(activeTab)
+      .then((res) => {
+        if (!active) return;
+        if (activeTab === 'announcements') setAnnouncements(res.items);
+        if (activeTab === 'publications') setPublications(res.items);
+        if (activeTab === 'people') setPeople(res.items);
+        if (activeTab === 'projects') setProjects(res.items);
+        if (activeTab === 'activities') setActivities(res.items);
+        setLoadedEntities((prev) => ({ ...prev, [activeTab]: true }));
+      })
+      .catch((err) => {
+        if (active) {
+          notify(err instanceof Error ? err.message : `Failed to load ${activeTab}.`, 'error');
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingEntity(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user, activeTab, loadedEntities, notify]);
 
   const handleSyncScholar = useCallback(async () => {
     if (syncingScholar) return;
@@ -154,7 +190,7 @@ export const AdminPortalPage: React.FC = () => {
     navigate('/admin/login', { replace: true });
   };
 
-  if (checkingAuth || !user) {
+  if (checkingAuth) {
     return (
       <div className="admin-cms-shell flex min-h-screen flex-col items-center justify-center gap-3 bg-[var(--admin-canvas)]">
         <img
@@ -169,12 +205,58 @@ export const AdminPortalPage: React.FC = () => {
     );
   }
 
+  if (authError || !user) {
+    return (
+      <div className="admin-cms-shell flex min-h-screen items-center justify-center bg-[var(--admin-canvas)] px-4">
+        <div className="w-full max-w-sm space-y-4 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 text-center shadow-sm">
+          <img
+            src={mmsLabLogo}
+            alt="Molecular Modelling & Simulations Lab"
+            className="mx-auto h-11 w-11 object-contain"
+          />
+          <div className="space-y-1">
+            <h1 className="font-display text-lg font-bold text-[var(--admin-text)]">
+              Connection Interrupted
+            </h1>
+            <p className="text-xs leading-relaxed text-[var(--admin-text-muted)]">
+              {authError || 'Your session could not be verified.'}
+            </p>
+          </div>
+          <div className="flex items-center justify-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={verifySession}
+              className="rounded-xl px-4 py-2 text-xs font-semibold"
+              style={{
+                backgroundColor: 'var(--admin-primary)',
+                color: 'var(--admin-on-primary)',
+              }}
+            >
+              Retry
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/admin/login', { replace: true })}
+              className="rounded-xl border border-[var(--admin-border)] px-4 py-2 text-xs font-medium text-[var(--admin-text-secondary)] hover:bg-[var(--admin-hover)]"
+            >
+              Go to Login
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const counts: AdminSidebarCounts = {
-    announcements: announcements.length,
-    publications: publications.length,
-    people: people.length,
-    projects: projects.length,
-    activities: activities.length,
+    announcements: loadedEntities.announcements
+      ? announcements.length
+      : dashboard?.stats.publishedAnnouncements,
+    publications: loadedEntities.publications
+      ? publications.length
+      : dashboard?.stats.totalPublications,
+    people: loadedEntities.people ? people.length : dashboard?.stats.totalTeamMembers,
+    projects: loadedEntities.projects ? projects.length : dashboard?.stats.totalProjects,
+    activities: loadedEntities.activities ? activities.length : undefined,
     media: mediaCount,
   };
 
@@ -220,7 +302,7 @@ export const AdminPortalPage: React.FC = () => {
           {activeTab === 'announcements' && (
             <AdminNoticesTab
               items={announcements}
-              loading={loadingEntities}
+              loading={loadingEntity === 'announcements'}
               onItemsChange={setAnnouncements}
               onNotify={notify}
               openCreateSignal={createSignals.announcements}
@@ -230,7 +312,7 @@ export const AdminPortalPage: React.FC = () => {
           {activeTab === 'publications' && (
             <AdminPublicationsTab
               items={publications}
-              loading={loadingEntities}
+              loading={loadingEntity === 'publications'}
               syncingScholar={syncingScholar}
               onSyncScholar={() => void handleSyncScholar()}
               onItemsChange={setPublications}
@@ -246,7 +328,7 @@ export const AdminPortalPage: React.FC = () => {
           {activeTab === 'people' && (
             <AdminTeamTab
               items={people}
-              loading={loadingEntities}
+              loading={loadingEntity === 'people'}
               onItemsChange={setPeople}
               onNotify={notify}
               openCreateSignal={createSignals.people}
@@ -256,7 +338,7 @@ export const AdminPortalPage: React.FC = () => {
           {activeTab === 'projects' && (
             <AdminGrantsTab
               items={projects}
-              loading={loadingEntities}
+              loading={loadingEntity === 'projects'}
               onItemsChange={setProjects}
               onNotify={notify}
             />
@@ -265,7 +347,7 @@ export const AdminPortalPage: React.FC = () => {
           {activeTab === 'activities' && (
             <AdminActivitiesTab
               items={activities}
-              loading={loadingEntities}
+              loading={loadingEntity === 'activities'}
               onItemsChange={setActivities}
               onNotify={notify}
               openCreateSignal={createSignals.activities}

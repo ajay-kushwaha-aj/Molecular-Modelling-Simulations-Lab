@@ -46,16 +46,34 @@ export interface UsageStatsPayload {
   };
 }
 
-async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function apiFetch<T>(
+  path: string,
+  init: RequestInit = {},
+  timeoutMs = 12000
+): Promise<T> {
   const url = `${API_BASE}${path}`;
-  const res = await fetch(url, {
-    ...init,
-    credentials: 'include',
-    headers: {
-      ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
-      ...(init.headers || {}),
-    },
-  });
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      ...init,
+      signal: init.signal ?? controller.signal,
+      credentials: 'include',
+      headers: {
+        ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+        ...(init.headers || {}),
+      },
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error('Server request timed out. Please check your connection and try again.');
+    }
+    throw err;
+  } finally {
+    window.clearTimeout(timer);
+  }
 
   if (!res.ok) {
     let errMsg = `Request failed (${res.status})`;
@@ -100,7 +118,10 @@ export async function logoutAdmin(): Promise<void> {
 }
 
 export async function fetchAdminMe(): Promise<{ user: AdminUser }> {
-  return apiFetch<{ user: AdminUser }>('/api/auth/me');
+  if (!API_BASE) {
+    throw new Error('VITE_API_BASE_URL is not configured.');
+  }
+  return apiFetch<{ user: AdminUser }>('/api/auth/me', {}, 7000);
 }
 
 export async function fetchAdminDashboard(): Promise<DashboardPayload> {

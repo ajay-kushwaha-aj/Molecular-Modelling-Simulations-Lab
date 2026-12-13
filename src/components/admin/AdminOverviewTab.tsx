@@ -46,15 +46,23 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
 }) => {
   const { scholarMetrics } = useCmsData();
 
-  const activeNoticesCount = announcementsList.filter(
-    (a) => String(a.status || 'published') === 'published'
-  ).length;
+  const activeNoticesCount =
+    announcementsList.length > 0
+      ? announcementsList.filter((a) => String(a.status || 'published') === 'published').length
+      : (dashboard?.stats.publishedAnnouncements ?? 0);
+  const totalNoticesCount =
+    announcementsList.length > 0
+      ? announcementsList.length
+      : (dashboard?.stats.publishedAnnouncements ?? 0);
   const pinnedNoticesCount = announcementsList.filter(
     (a) => Boolean(a.is_featured) && String(a.status || 'published') === 'published'
   ).length;
-  const activeGrantsCount = projectsList.filter(
-    (p) => String(p.project_status || 'Active').toLowerCase() === 'active'
-  ).length;
+  const activeGrantsCount =
+    projectsList.length > 0
+      ? projectsList.filter(
+          (p) => String(p.project_status || 'Active').toLowerCase() === 'active'
+        ).length
+      : (dashboard?.stats.totalProjects ?? 0);
 
   const kpis: Array<{
     label: string;
@@ -86,8 +94,14 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
     },
     {
       label: 'Active Notices',
-      value: `${activeNoticesCount} / ${announcementsList.length}`,
-      subtext: `${pinnedNoticesCount} pinned to top banner`,
+      value:
+        announcementsList.length > 0
+          ? `${activeNoticesCount} / ${totalNoticesCount}`
+          : activeNoticesCount,
+      subtext:
+        announcementsList.length > 0
+          ? `${pinnedNoticesCount} pinned to top banner`
+          : 'Published on notice board',
       tab: 'announcements',
       icon: Bell,
     },
