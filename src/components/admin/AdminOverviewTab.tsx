@@ -100,7 +100,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
           : activeNoticesCount,
       subtext:
         announcementsList.length > 0
-          ? `${pinnedNoticesCount} pinned to top banner`
+          ? `${pinnedNoticesCount} marked as NEW`
           : 'Published on notice board',
       tab: 'announcements',
       icon: Bell,
@@ -204,7 +204,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
                 },
                 {
                   title: 'Post Announcement',
-                  desc: 'Publish or pin a top banner notice',
+                  desc: 'Publish a notice to the Home Notice Board',
                   tab: 'announcements' as const,
                   icon: Bell,
                 },

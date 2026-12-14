@@ -50,13 +50,6 @@ export const PublicationsBarChart: React.FC<PublicationsBarChartProps> = ({
     [hoveredYear, yearStats]
   );
 
-  const peakYear = useMemo(() => {
-    return yearStats.reduce(
-      (best, cur) => (cur.count > best.count ? cur : best),
-      yearStats[0]
-    );
-  }, [yearStats]);
-
   const summaryCards = [
     {
       label: 'Total Publications',
@@ -153,13 +146,6 @@ export const PublicationsBarChart: React.FC<PublicationsBarChartProps> = ({
                 Publications by Year
               </h2>
             </div>
-            <p className="mt-1 text-xs sm:text-sm text-[var(--text-muted)]">
-              Annual research output across {yearStats.length} active publishing years (peak:{' '}
-              <span className="font-mono font-semibold text-[var(--text-primary)]">
-                {peakYear?.year}
-              </span>{' '}
-              with {peakYear?.count} publications). Click any bar to filter papers by year.
-            </p>
           </div>
 
           <div className="flex items-center gap-2 self-start sm:self-auto">
@@ -270,6 +256,10 @@ export const PublicationsBarChart: React.FC<PublicationsBarChartProps> = ({
             </div>
           </div>
         </div>
+
+        <p className="mt-4 pt-3 border-t border-[var(--border-subtle)]/60 text-center font-mono text-[11px] text-[var(--text-muted)]">
+          Click any bar to filter papers by year
+        </p>
       </div>
     </div>
   );

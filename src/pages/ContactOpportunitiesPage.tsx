@@ -61,8 +61,8 @@ const RESEARCH_TOPICS = [
 export const ContactOpportunitiesPage: React.FC = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [position, setPosition] = useState(ENQUIRY_POSITIONS[0]);
-  const [interest, setInterest] = useState(RESEARCH_TOPICS[0]);
+  const [position, setPosition] = useState('');
+  const [interest, setInterest] = useState('');
   const [message, setMessage] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
@@ -85,15 +85,17 @@ export const ContactOpportunitiesPage: React.FC = () => {
     }
     setFormError(null);
 
-    const subject = encodeURIComponent(`[MMS Lab Enquiry] ${position} – ${name.trim()}`);
+    const posLabel = position || 'General Enquiry';
+    const interestLabel = interest || 'Not specified';
+    const subject = encodeURIComponent(`[MMS Lab Enquiry] ${posLabel} – ${name.trim()}`);
     const body = encodeURIComponent(
       [
         `Dear ${LAB_IDENTITY.piName},`,
         '',
         `Name: ${name.trim()}`,
         `Email: ${email.trim()}`,
-        `Academic Position: ${position}`,
-        `Research Interest: ${interest}`,
+        `Academic Position: ${posLabel}`,
+        `Research Interest: ${interestLabel}`,
         '',
         'Message:',
         message.trim(),
@@ -362,7 +364,7 @@ export const ContactOpportunitiesPage: React.FC = () => {
                         <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] text-[var(--brand-secondary)] transition-transform duration-200 group-hover:scale-105">
                           <Icon className="h-6 w-6" strokeWidth={2} />
                         </div>
-                        <span className="rounded-full border border-[var(--brand-tertiary)]/40 bg-[var(--brand-tertiary)]/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--brand-tertiary)]">
+                        <span className="rounded-md border border-[var(--brand-tertiary)]/40 bg-[var(--brand-tertiary)]/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--brand-tertiary)]">
                           {track.status}
                         </span>
                       </div>
@@ -389,11 +391,12 @@ export const ContactOpportunitiesPage: React.FC = () => {
                 Prepare a Research Enquiry
               </h2>
               <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-                This website is a static academic portal without a server-side form backend.
-                Completing the fields below prepares a structured email in your default mail client
-                addressed to{' '}
+                Complete the fields below to prepare a structured research enquiry addressed to{' '}
                 <span className="font-mono text-[var(--text-primary)]">{LAB_IDENTITY.email}</span>{' '}
-                (please attach your CV directly in your email client).
+                in your default mail client.
+              </p>
+              <p className="font-mono text-xs text-[var(--brand-secondary)]">
+                Note: Please attach your CV directly in your email client.
               </p>
             </div>
 
@@ -448,6 +451,9 @@ export const ContactOpportunitiesPage: React.FC = () => {
                     onChange={(e) => setPosition(e.target.value)}
                     className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--brand-secondary)] focus:ring-2 focus:ring-[var(--brand-secondary)]/25 focus:outline-none transition-colors"
                   >
+                    <option value="" disabled className="bg-[var(--bg-surface)] text-[var(--text-muted)]">
+                      Select Academic Position
+                    </option>
                     {ENQUIRY_POSITIONS.map((opt) => (
                       <option
                         key={opt}
@@ -473,6 +479,9 @@ export const ContactOpportunitiesPage: React.FC = () => {
                     onChange={(e) => setInterest(e.target.value)}
                     className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 py-2.5 text-sm text-[var(--text-primary)] focus:border-[var(--brand-secondary)] focus:ring-2 focus:ring-[var(--brand-secondary)]/25 focus:outline-none transition-colors"
                   >
+                    <option value="" disabled className="bg-[var(--bg-surface)] text-[var(--text-muted)]">
+                      Select Research Interest
+                    </option>
                     {RESEARCH_TOPICS.map((topic) => (
                       <option
                         key={topic}

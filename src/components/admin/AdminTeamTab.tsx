@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { DownloadCloud, Mail, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { deleteAdminEntity, resolveMediaUrl, upsertAdminEntity } from '../../lib/cmsApi';
 import { useCmsData } from '../../context/CmsDataContext';
-import { PHD_SCHOLARS, type Scholar } from '../../data/labData';
+import { ALUMNI_MEMBERS, PHD_SCHOLARS, type Scholar } from '../../data/labData';
 import { AdminSlideDrawer } from './AdminSlideDrawer';
 import { AdminConfirmModal } from './AdminConfirmModal';
 import { AdminSwitch } from './AdminSwitch';
@@ -104,7 +104,32 @@ function inferCategoryFromRole(role: string): string {
   return 'PHD';
 }
 
-function scholarToPayload(s: Scholar, displayOrder: number): Record<string, unknown> {
+const FRONTEND_MEMBERS: Array<Scholar & { isAlumni?: boolean }> = [
+  ...PHD_SCHOLARS,
+  ...ALUMNI_MEMBERS.map((a) => ({
+    id: a.id || a.name.toLowerCase().replace(/\s+/g, '-'),
+    name: a.name,
+    role: a.role || a.degree,
+    topic: a.topic || a.degree,
+    researchSummary: a.researchSummary,
+    photoUrl: a.photoUrl,
+    email: a.email,
+    department: a.department,
+    institution: a.institution || a.currentAffiliation,
+    officeRoom: a.period,
+    labRoom: a.labRoom,
+    shortBio: a.shortBio,
+    researchInterests: a.researchInterests,
+    education: a.education,
+    academicLinks: a.academicLinks,
+    isAlumni: true,
+  })),
+];
+
+function scholarToPayload(
+  s: Scholar & { isAlumni?: boolean },
+  displayOrder: number
+): Record<string, unknown> {
   const linkedin = s.academicLinks?.find((l) => l.label.toLowerCase().includes('linkedin'))?.url || '';
   const scholar = s.academicLinks?.find((l) => l.label.toLowerCase().includes('scholar'))?.url || '';
   const orcid = s.academicLinks?.find((l) => l.label.toLowerCase().includes('orcid'))?.url || '';
@@ -118,7 +143,7 @@ function scholarToPayload(s: Scholar, displayOrder: number): Record<string, unkn
 
   return {
     id: s.id,
-    category: inferCategoryFromRole(s.role),
+    category: s.isAlumni ? 'ALUMNI' : inferCategoryFromRole(s.role),
     full_name: s.name,
     role_title: s.role,
     department: s.department || 'Department of Systems and Computational Biology',
@@ -148,9 +173,9 @@ function scholarToPayload(s: Scholar, displayOrder: number): Record<string, unkn
 
 function createEmptyMember(order: number): Record<string, unknown> {
   return {
-    category: 'PHD',
+    category: '',
     full_name: '',
-    role_title: 'Ph.D. Scholar',
+    role_title: '',
     department: 'Department of Systems and Computational Biology',
     institution: 'University of Hyderabad',
     research_topic: '',
@@ -174,7 +199,7 @@ function createEmptyMember(order: number): Record<string, unknown> {
 
 function openEditorWithHydration(item: Record<string, unknown>): Record<string, unknown> {
   const nameLower = String(item.full_name || '').trim().toLowerCase();
-  const staticMatch = PHD_SCHOLARS.find(
+  const staticMatch = FRONTEND_MEMBERS.find(
     (s) => s.id === String(item.id) || s.name.trim().toLowerCase() === nameLower
   );
   const fallback = staticMatch ? scholarToPayload(staticMatch, 0) : null;
@@ -235,34 +260,47 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
     }
   }, [openCreateSignal, items.length]);
 
-  const missingFrontendMembers = useMemo(
+  const membersNeedingSync = useMemo(
     () =>
-      PHD_SCHOLARS.filter(
-        (s) =>
-          !items.some(
-            (row) =>
-              String(row.id) === s.id ||
-              String(row.full_name || '').trim().toLowerCase() === s.name.trim().toLowerCase()
-          )
-      ),
+      FRONTEND_MEMBERS.filter((s) => {
+        const existing = items.find(
+          (row) =>
+            String(row.id) === s.id ||
+            String(row.full_name || '').trim().toLowerCase() === s.name.trim().toLowerCase()
+        );
+        if (!existing) return true;
+        if (s.isAlumni && String(existing.category || '').toUpperCase() !== 'ALUMNI') {
+          return true;
+        }
+        return false;
+      }),
     [items]
   );
 
   const handleImportFrontendMembers = async () => {
-    if (syncingDefaults || missingFrontendMembers.length === 0) return;
+    if (syncingDefaults || membersNeedingSync.length === 0) return;
     setSyncingDefaults(true);
     try {
-      const created: Array<Record<string, unknown>> = [];
-      for (let i = 0; i < missingFrontendMembers.length; i++) {
-        const payload = scholarToPayload(missingFrontendMembers[i], items.length + i + 1);
-        const res = await upsertAdminEntity('people', null, payload);
-        created.push(res.item);
+      const updatedMap = new Map<string, Record<string, unknown>>(
+        items.map((row) => [String(row.id), row])
+      );
+      for (let i = 0; i < membersNeedingSync.length; i++) {
+        const s = membersNeedingSync[i];
+        const existing = items.find(
+          (row) =>
+            String(row.id) === s.id ||
+            String(row.full_name || '').trim().toLowerCase() === s.name.trim().toLowerCase()
+        );
+        const payload = scholarToPayload(s, existing ? Number(existing.display_order || i + 1) : items.length + i + 1);
+        const targetId = existing ? String(existing.id) : null;
+        const res = await upsertAdminEntity('people', targetId, payload);
+        updatedMap.set(String(res.item.id), res.item);
       }
-      onItemsChange([...items, ...created]);
+      onItemsChange(Array.from(updatedMap.values()));
       void refreshPublicCms();
-      onNotify(`Imported ${created.length} member profile(s) from frontend data.`);
+      onNotify(`Synced ${membersNeedingSync.length} member & alumni profile(s) with D1.`);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Failed to import members.', 'error');
+      onNotify(err instanceof Error ? err.message : 'Failed to sync members.', 'error');
     } finally {
       setSyncingDefaults(false);
     }
@@ -418,7 +456,7 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {missingFrontendMembers.length > 0 && (
+          {membersNeedingSync.length > 0 && (
             <button
               type="button"
               disabled={syncingDefaults}
@@ -428,8 +466,8 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
               <DownloadCloud className="h-3.5 w-3.5 text-[var(--admin-secondary)]" />
               <span>
                 {syncingDefaults
-                  ? 'Importing…'
-                  : `Import Frontend Members (${missingFrontendMembers.length})`}
+                  ? 'Syncing…'
+                  : `Sync Frontend Alumni & Members (${membersNeedingSync.length})`}
               </span>
             </button>
           )}
@@ -667,7 +705,8 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
                     Role Category
                   </label>
                   <select
-                    value={String(editing.category || 'PHD')}
+                    required
+                    value={String(editing.category || '')}
                     onChange={(e) => {
                       const cat = e.target.value;
                       const match = ROLE_OPTIONS.find((r) => r.category === cat);
@@ -679,6 +718,9 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
                     }}
                     className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
                   >
+                    <option value="" disabled>
+                      Select Role Category
+                    </option>
                     {ROLE_OPTIONS.map((opt) => (
                       <option key={opt.category} value={opt.category}>
                         {opt.label}

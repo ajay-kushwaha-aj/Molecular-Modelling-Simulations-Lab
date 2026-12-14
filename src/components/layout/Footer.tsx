@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Lock, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowUp, Lock, Mail, MapPin, Phone } from 'lucide-react';
 import { useCmsData } from '../../context/CmsDataContext';
 import { LabLogo } from '../common/LabLogo';
 import { SocialLinks } from '../common/SocialLinks';
@@ -79,9 +79,20 @@ export const Footer: React.FC = () => {
 
           {/* Navigation & Academic Profile */}
           <div className="lg:col-span-3 space-y-4">
-            <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-sky-300">
-              Explore Lab
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-sky-300">
+                Explore Lab
+              </h2>
+              <button
+                type="button"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                aria-label="Back to top"
+                className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 font-mono text-[11px] text-sky-200 hover:text-white hover:border-sky-300/40 hover:bg-white/10 transition-colors"
+              >
+                <ArrowUp className="h-3 w-3" strokeWidth={1.75} />
+                <span>Back to Top</span>
+              </button>
+            </div>
             <ul className="space-y-2.5 text-sm">
               {FOOTER_LINKS.map((link) => (
                 <li key={link.to}>

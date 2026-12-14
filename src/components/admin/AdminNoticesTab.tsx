@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ExternalLink, Link2, Pencil, Pin, Plus, Trash2 } from 'lucide-react';
+import { ExternalLink, Link2, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 import {
   deleteAdminEntity,
   triggerWorkflowAction,
@@ -32,7 +32,7 @@ function createEmptyNotice(): Record<string, unknown> {
   return {
     title: '',
     summary: '',
-    category: 'Event',
+    category: '',
     date_label: String(new Date().getFullYear()),
     is_featured: 1,
     external_url: '',
@@ -234,7 +234,7 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
                             color: 'var(--admin-amber)',
                           }}
                         >
-                          <Pin className="h-3 w-3" />
+                          <Sparkles className="h-3 w-3" />
                           NEW
                         </span>
                       )}
@@ -307,7 +307,7 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
                             }
                       }
                     >
-                      <Pin className="h-3 w-3" />
+                      <Sparkles className="h-3 w-3" />
                       <span>NEW</span>
                     </button>
 
@@ -359,11 +359,11 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--admin-text)]">
-                  <Pin className="h-3.5 w-3.5" style={{ color: 'var(--admin-amber)' }} />
+                  <Sparkles className="h-3.5 w-3.5" style={{ color: 'var(--admin-amber)' }} />
                   <span>Mark as &ldquo;NEW&rdquo; Notice</span>
                 </div>
                 <p className="mt-0.5 text-[11.5px] text-[var(--admin-text-muted)]">
-                  Show NEW badge on Home Notice Board &amp; prioritize in Top Banner
+                  Show NEW badge on Home Notice Board
                 </p>
               </div>
               <AdminSwitch
@@ -393,14 +393,20 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
                   Category
                 </label>
                 <select
+                  required
                   value={
-                    NOTICE_CATEGORIES.includes(String(editing.category || ''))
-                      ? String(editing.category)
-                      : 'General Notice'
+                    editing.category
+                      ? NOTICE_CATEGORIES.includes(String(editing.category))
+                        ? String(editing.category)
+                        : 'General Notice'
+                      : ''
                   }
                   onChange={(e) => setEditing({ ...editing, category: e.target.value })}
                   className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
                 >
+                  <option value="" disabled>
+                    Select Notice Category
+                  </option>
                   {NOTICE_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}

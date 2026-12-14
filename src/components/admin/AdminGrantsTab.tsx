@@ -52,8 +52,8 @@ function createEmptyGrant(order: number): Record<string, unknown> {
     duration: '',
     start_date: '',
     end_date: '',
-    project_status: 'Active',
-    related_pillar_id: 'silk',
+    project_status: '',
+    related_pillar_id: '',
     description: '',
     associated_members_json: [],
     is_featured: 0,
@@ -363,10 +363,14 @@ export const AdminGrantsTab: React.FC<AdminGrantsTabProps> = ({
                   Grant Status
                 </label>
                 <select
-                  value={String(editing.project_status || 'Active')}
+                  required
+                  value={String(editing.project_status || '')}
                   onChange={(e) => setEditing({ ...editing, project_status: e.target.value })}
                   className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
                 >
+                  <option value="" disabled>
+                    Select Grant Status
+                  </option>
                   <option value="Active">Active</option>
                   <option value="Completed">Completed</option>
                 </select>
@@ -470,10 +474,14 @@ export const AdminGrantsTab: React.FC<AdminGrantsTabProps> = ({
                 Aligned Research Pillar
               </label>
               <select
-                value={String(editing.related_pillar_id || 'silk')}
+                required
+                value={String(editing.related_pillar_id || '')}
                 onChange={(e) => setEditing({ ...editing, related_pillar_id: e.target.value })}
                 className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
               >
+                <option value="" disabled>
+                  Select Research Pillar
+                </option>
                 {PILLAR_OPTIONS.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.label}

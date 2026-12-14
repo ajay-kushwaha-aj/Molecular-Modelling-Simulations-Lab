@@ -147,56 +147,86 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
           return [];
         };
 
+        const mapPersonToScholar = (p: Record<string, unknown>): Scholar => {
+          const academicLinks: Array<{ label: string; url: string }> = [];
+          if (p.orcid_url) academicLinks.push({ label: 'ORCID', url: String(p.orcid_url) });
+          if (p.google_scholar_url)
+            academicLinks.push({ label: 'Google Scholar', url: String(p.google_scholar_url) });
+          if (p.linkedin_url)
+            academicLinks.push({ label: 'LinkedIn', url: String(p.linkedin_url) });
+          if (p.website_url)
+            academicLinks.push({ label: 'Website', url: String(p.website_url) });
+
+          const interests = parseFlexibleList<string>(p.research_interests_json);
+          const education = parseFlexibleList<
+            { degree: string; institution: string; year?: string; thesis?: string } | string
+          >(p.education_json);
+          const detailedBioParas = parseFlexibleList<string>(p.detailed_bio_json);
+
+          return {
+            id: String(p.id),
+            name: String(p.full_name),
+            role: String(p.role_title),
+            topic: String(p.research_topic || p.short_bio || ''),
+            researchSummary:
+              detailedBioParas.length > 0 ? detailedBioParas.join('\n\n') : undefined,
+            photoUrl: p.photo_url ? String(p.photo_url) : undefined,
+            email: p.email ? String(p.email) : undefined,
+            department: p.department ? String(p.department) : undefined,
+            institution: p.institution ? String(p.institution) : undefined,
+            officeRoom: p.office_room ? String(p.office_room) : undefined,
+            labRoom: p.lab_room ? String(p.lab_room) : undefined,
+            shortBio: p.short_bio ? String(p.short_bio) : undefined,
+            researchInterests: interests.length > 0 ? interests : undefined,
+            education: education.length > 0 ? education : undefined,
+            academicLinks: academicLinks.length > 0 ? academicLinks : undefined,
+          };
+        };
+
+        const LEGACY_ALUMNI_IDS = new Set([
+          'aarti-kumari',
+          'shubhashree-barik',
+          'supriyo-mukherjee',
+          'shibila-thasneem',
+        ]);
+        const LEGACY_ALUMNI_NAMES = new Set([
+          'aarti kumari',
+          'shubhashree barik',
+          'supriyo mukherjee',
+          'shibila thasneem valiyavilakkattvalli',
+        ]);
+
+        const isKnownAlumniRow = (p: Record<string, unknown>) =>
+          LEGACY_ALUMNI_IDS.has(String(p.id || '').toLowerCase()) ||
+          LEGACY_ALUMNI_NAMES.has(String(p.full_name || '').trim().toLowerCase());
+
+        const d1AlumniRows = people
+          ? people.filter((p) => p.category === 'ALUMNI')
+          : [];
+
         const nextScholars: Scholar[] = people
           ? people
-            .filter((p) => p.category !== 'PI' && p.category !== 'ALUMNI')
-            .map((p) => {
-              const academicLinks: Array<{ label: string; url: string }> = [];
-              if (p.orcid_url) academicLinks.push({ label: 'ORCID', url: String(p.orcid_url) });
-              if (p.google_scholar_url)
-                academicLinks.push({ label: 'Google Scholar', url: String(p.google_scholar_url) });
-              if (p.linkedin_url)
-                academicLinks.push({ label: 'LinkedIn', url: String(p.linkedin_url) });
-              if (p.website_url)
-                academicLinks.push({ label: 'Website', url: String(p.website_url) });
-
-              const interests = parseFlexibleList<string>(p.research_interests_json);
-              const education = parseFlexibleList<
-                { degree: string; institution: string; year?: string; thesis?: string } | string
-              >(p.education_json);
-              const detailedBioParas = parseFlexibleList<string>(p.detailed_bio_json);
-
-              return {
-                id: String(p.id),
-                name: String(p.full_name),
-                role: String(p.role_title),
-                topic: String(p.research_topic || p.short_bio || ''),
-                researchSummary:
-                  detailedBioParas.length > 0 ? detailedBioParas.join('\n\n') : undefined,
-                photoUrl: p.photo_url ? String(p.photo_url) : undefined,
-                email: p.email ? String(p.email) : undefined,
-                department: p.department ? String(p.department) : undefined,
-                institution: p.institution ? String(p.institution) : undefined,
-                officeRoom: p.office_room ? String(p.office_room) : undefined,
-                labRoom: p.lab_room ? String(p.lab_room) : undefined,
-                shortBio: p.short_bio ? String(p.short_bio) : undefined,
-                researchInterests: interests.length > 0 ? interests : undefined,
-                education: education.length > 0 ? education : undefined,
-                academicLinks: academicLinks.length > 0 ? academicLinks : undefined,
-              };
+            .filter((p) => {
+              if (p.category === 'PI' || p.category === 'ALUMNI') return false;
+              // If D1 has not yet migrated the 4 alumni to category='ALUMNI', exclude them from active scholars
+              if (d1AlumniRows.length === 0 && isKnownAlumniRow(p)) return false;
+              return true;
             })
+            .map(mapPersonToScholar)
           : prev.phdScholars;
 
         const nextAlumni: AlumniMember[] = people
-          ? people
-            .filter((p) => p.category === 'ALUMNI')
-            .map((p) => ({
-              id: String(p.id),
-              name: String(p.full_name),
-              degree: String(p.role_title),
-              period: String(p.office_room || ''),
-              currentRole: p.institution ? String(p.institution) : undefined,
-            }))
+          ? (d1AlumniRows.length > 0
+              ? d1AlumniRows.map((p) => {
+                  const base = mapPersonToScholar(p);
+                  return {
+                    ...base,
+                    degree: String(p.role_title || ''),
+                    period: String(p.office_room || 'Alumni'),
+                    currentAffiliation: p.institution ? String(p.institution) : undefined,
+                  };
+                })
+              : prev.alumni)
           : prev.alumni;
 
         const LEGACY_SEEDED_PUB_NOTIFS = new Set(['notif-2026-bbrc', 'notif-2026-jpcc']);

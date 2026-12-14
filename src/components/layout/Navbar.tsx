@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { LabLogo } from '../common/LabLogo';
@@ -17,6 +17,12 @@ const NAV_ITEMS = [
 export const Navbar: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 280,
+    damping: 32,
+    restDelta: 0.001,
+  });
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -133,6 +139,17 @@ export const Navbar: React.FC = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Thin Horizontal Scroll Progress Bar */}
+      <div
+        aria-hidden="true"
+        className="h-[2.5px] w-full bg-[var(--border-subtle)]/35 overflow-hidden"
+      >
+        <motion.div
+          style={{ scaleX }}
+          className="h-full w-full origin-left bg-gradient-to-r from-[var(--brand-secondary)] to-[var(--brand-tertiary)]"
+        />
+      </div>
     </header>
   );
 };

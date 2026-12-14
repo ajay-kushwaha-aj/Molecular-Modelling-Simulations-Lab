@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -27,6 +27,7 @@ import { SeoHead } from '../components/common/SeoHead';
 import piPhoto from '../assets/pi-moumita-saharay.jpg';
 
 export const FacultyProfilePage: React.FC = () => {
+  const navigate = useNavigate();
   return (
     <div>
       <SeoHead
@@ -67,13 +68,20 @@ export const FacultyProfilePage: React.FC = () => {
       <section className="border-b border-[var(--border-subtle)] bg-[var(--bg-band)]/55 py-12 sm:py-16 lg:py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="mb-8">
-            <Link
-              to="/team"
+            <button
+              type="button"
+              onClick={() => {
+                if (window.history.length > 1) {
+                  navigate(-1);
+                } else {
+                  navigate('/team');
+                }
+              }}
               className="inline-flex items-center gap-2 font-mono text-xs font-medium text-[var(--text-muted)] hover:text-[var(--brand-secondary)] transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
-              <span>Back to Meet the Team</span>
-            </Link>
+              <span>Back</span>
+            </button>
           </div>
 
           <motion.div

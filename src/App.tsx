@@ -6,7 +6,6 @@ import { CmsDataProvider } from './context/CmsDataContext';
 import type { MoleculeType } from './data/labData';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
-import { AnnouncementBar } from './components/sections/AnnouncementBar';
 import { LabPreloader } from './components/common/LabPreloader';
 import { SmoothScrollManager } from './components/common/SmoothScrollManager';
 import mmsLabLogo from './assets/mms-lab-logo.png';
@@ -71,7 +70,6 @@ const AppShell: React.FC<{
         Skip to main content
       </a>
       <Navbar />
-      <AnnouncementBar />
 
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         <Suspense fallback={<RouteFallback />}>

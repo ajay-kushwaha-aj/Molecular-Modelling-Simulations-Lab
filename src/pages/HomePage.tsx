@@ -55,11 +55,8 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
     announcements: LAB_NOTIFICATIONS,
     researchPillars: RESEARCH_PILLARS,
     publications: PUBLICATIONS,
-    projects: FUNDED_PROJECTS,
-    phdScholars: PHD_SCHOLARS,
   } = useCmsData();
-  const latestPub = PUBLICATIONS[0];
-  const activeGrant = FUNDED_PROJECTS[0];
+  const recentPubs = PUBLICATIONS.slice(0, 2);
 
   useEffect(() => {
     const root = pageRef.current;
@@ -538,128 +535,87 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
         );
       })()}
 
-      {/* 4. Editorial Spotlight: Latest Publication & Active Grant */}
+      {/* 4. Recent Publications (2 Cards) */}
       <section className="py-20 lg:py-24 border-t border-[var(--border-subtle)]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div className="max-w-2xl">
               <span className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[var(--brand-secondary)]">
-                Research Output &amp; Funding
+                Research Output
               </span>
               <h2 className="mt-2 font-display text-3xl sm:text-4xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">
-                Recent Publication &amp; Active Grant
+                Recent Publications
               </h2>
             </div>
             <Link
               to="/publications"
               className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-secondary)]"
             >
-              <span>All Publications &amp; Grants</span>
+              <span>Browse All {PUBLICATIONS.length} Papers</span>
               <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Latest Publication Spotlight */}
-            <div className="lg:col-span-7 scientific-card rounded-2xl p-7 sm:p-9 flex flex-col justify-between">
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-                  <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--brand-secondary)]">
-                    <BookOpen className="h-4 w-4" strokeWidth={1.75} />
-                    Latest Publication
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-md bg-[var(--brand-primary)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--bg-surface)]">
-                      {latestPub.year}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {recentPubs.map((pub, idx) => (
+              <div
+                key={pub.id}
+                className="scientific-card rounded-2xl p-7 sm:p-9 flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+                    <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--brand-secondary)]">
+                      <BookOpen className="h-4 w-4" strokeWidth={1.75} />
+                      {idx === 0 ? 'Latest Publication' : 'Recent Publication'}
                     </span>
-                    <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-band)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--brand-tertiary)]">
-                      Cited by {latestPub.citations}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-md bg-[var(--brand-primary)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--bg-surface)]">
+                        {pub.year}
+                      </span>
+                      <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-band)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--brand-tertiary)]">
+                        Cited by {pub.citations}
+                      </span>
+                    </div>
                   </div>
+
+                  <h3 className="font-display text-xl sm:text-2xl font-bold text-[var(--text-primary)] leading-snug">
+                    <a
+                      href={pub.doiUrl ?? pub.scholarUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:text-[var(--brand-secondary)] transition-colors"
+                    >
+                      {pub.title}
+                    </a>
+                  </h3>
+                  <p className="mt-3 text-sm text-[var(--text-muted)]">
+                    {pub.authors.join(', ')}
+                  </p>
+                  <p className="mt-2 font-mono text-xs text-[var(--text-primary)]">
+                    {pub.journal}
+                  </p>
                 </div>
 
-                <h3 className="font-display text-xl sm:text-2xl font-bold text-[var(--text-primary)] leading-snug">
+                <div className="mt-8 pt-5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
+                  <Link
+                    to="/publications"
+                    className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-secondary)]"
+                  >
+                    <span>View All Publications</span>
+                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  </Link>
                   <a
-                    href={latestPub.doiUrl ?? latestPub.scholarUrl}
+                    href={pub.doiUrl ?? pub.scholarUrl ?? LAB_IDENTITY.googleScholarUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-[var(--brand-secondary)] transition-colors"
+                    className="inline-flex items-center gap-1 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--brand-secondary)]"
                   >
-                    {latestPub.title}
+                    <span>{pub.doiUrl ? 'Read Paper' : 'Google Scholar'}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
                   </a>
-                </h3>
-                <p className="mt-3 text-sm text-[var(--text-muted)]">
-                  {latestPub.authors.join(', ')}
-                </p>
-                <p className="mt-2 font-mono text-xs text-[var(--text-primary)]">
-                  {latestPub.journal}
-                </p>
-              </div>
-
-              <div className="mt-8 pt-5 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
-                <Link
-                  to="/publications"
-                  className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-secondary)]"
-                >
-                  <span>Browse All {PUBLICATIONS.length} Selected Papers</span>
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                </Link>
-                <a
-                  href={LAB_IDENTITY.googleScholarUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--brand-secondary)]"
-                >
-                  <span>Google Scholar</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                </a>
-              </div>
-            </div>
-
-            {/* Active Grant Spotlight */}
-            <div className="lg:col-span-5 scientific-card rounded-2xl p-7 sm:p-9 flex flex-col justify-between bg-[var(--bg-band)]/40">
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-5">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-tertiary)]/40 bg-[var(--brand-tertiary)]/10 px-3 py-1 font-mono text-[11px] font-semibold text-[var(--brand-tertiary)]">
-                    <Sparkles className="h-3 w-3" strokeWidth={2} />
-                    Active CSIR Grant · {activeGrant.duration}
-                  </span>
-                </div>
-
-                <h3 className="font-display text-xl font-bold text-[var(--text-primary)] leading-snug">
-                  {activeGrant.title}
-                </h3>
-
-                <div className="mt-5 grid grid-cols-2 gap-4">
-                  <div>
-                    <span className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                      Sanctioned
-                    </span>
-                    <span className="mt-0.5 block font-mono text-xl font-bold text-[var(--brand-primary)]">
-                      {activeGrant.amount}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                      Agency
-                    </span>
-                    <span className="mt-0.5 block text-sm font-medium text-[var(--text-primary)]">
-                      {activeGrant.sponsor}
-                    </span>
-                  </div>
                 </div>
               </div>
-
-              <div className="mt-8 pt-5 border-t border-[var(--border-subtle)]">
-                <Link
-                  to="/research"
-                  className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-secondary)]"
-                >
-                  <span>View Funded Projects &amp; Methods</span>
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                </Link>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>
@@ -692,19 +648,11 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
               <p className="text-sm sm:text-base text-[var(--text-muted)] leading-relaxed">
                 With doctoral training at JNCASR Bangalore and postdoctoral research at Oak Ridge
                 National Laboratory (ORNL) and Michigan State University (MSU),{' '}
-                {LAB_IDENTITY.piName} leads an active computational group including researchers{' '}
-                <strong className="text-[var(--text-primary)]">
-                  {PHD_SCHOLARS.length <= 2
-                    ? PHD_SCHOLARS.map((s) => s.name).join(' and ')
-                    : `${PHD_SCHOLARS.slice(0, -1)
-                      .map((s) => s.name)
-                      .join(', ')}, and ${PHD_SCHOLARS[PHD_SCHOLARS.length - 1].name}`}
-                </strong>
-                .
+                {LAB_IDENTITY.piName} leads an active computational research group.
               </p>
               <div className="flex flex-wrap gap-3 pt-2">
                 <Link
-                  to="/team"
+                  to="/team?tab=members"
                   className="tactile-btn inline-flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[var(--bg-surface)] hover:bg-[var(--brand-secondary)] hover:text-white"
                 >
                   <span>Meet the Team</span>

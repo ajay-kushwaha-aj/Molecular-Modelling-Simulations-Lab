@@ -53,7 +53,7 @@ export const Publications: React.FC = () => {
     } else {
       searchParams.set('theme', nextFilter);
     }
-    setSearchParams(searchParams, { replace: true });
+    setSearchParams(searchParams);
   };
 
   const featuredPublications = useMemo(
@@ -109,7 +109,8 @@ export const Publications: React.FC = () => {
           onSelectYear={setSelectedYear}
         />
 
-        {/* Featured Research Highlights (4 Representative Publications) */}
+        {/* Featured Research Highlights (hidden while a bar/filter/search is active) */}
+        {selectedYear === null && filter === 'all' && !searchQuery.trim() && (
         <div className="mb-12 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-band)]/45 p-6 sm:p-8 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -167,6 +168,7 @@ export const Publications: React.FC = () => {
             ))}
           </div>
         </div>
+        )}
 
         {/* Filter & Search Toolbar */}
         <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-band)]/55 p-4 sm:p-5 mb-8 space-y-4">

@@ -157,7 +157,7 @@ export interface Scholar {
   academicLinks?: Array<{ label: string; url: string }>;
 }
 
-export interface AlumniMember {
+export interface AlumniMember extends Partial<Scholar> {
   name: string;
   degree: string;
   period: string;
@@ -1196,18 +1196,6 @@ export const PI_EXPERIENCE: ExperienceItem[] = [
 
 export const PHD_SCHOLARS: Scholar[] = [
   {
-    id: 'shubhashree-barik',
-    name: 'Shubhashree Barik',
-    role: 'Ph.D. Scholar',
-    topic: 'Production of BioFuel from Biomass using Microbial Enzymes and Nanomaterials',
-  },
-  {
-    id: 'aarti-kumari',
-    name: 'Aarti Kumari',
-    role: 'Ph.D. Scholar',
-    topic: 'Computational Approach to Produce Smart Materials from Spider Silk Protein',
-  },
-  {
     id: 'sayandeep-majumdar',
     name: 'Sayandeep Majumdar',
     role: 'M.Sc. Student (Systems and Computational Biology)',
@@ -1253,9 +1241,33 @@ export const PHD_SCHOLARS: Scholar[] = [
       },
     ],
   },
+];
+
+export const ALUMNI_MEMBERS: AlumniMember[] = [
+  {
+    id: 'aarti-kumari',
+    name: 'Aarti Kumari',
+    degree: 'Ph.D. Scholar (Alumni)',
+    period: 'Alumni · University of Hyderabad',
+    currentAffiliation: 'University of Hyderabad',
+    role: 'Ph.D. Scholar (Alumni)',
+    topic: 'Computational Approach to Produce Smart Materials from Spider Silk Protein',
+  },
+  {
+    id: 'shubhashree-barik',
+    name: 'Shubhashree Barik',
+    degree: 'Ph.D. Scholar (Alumni)',
+    period: 'Alumni · University of Hyderabad',
+    currentAffiliation: 'University of Hyderabad',
+    role: 'Ph.D. Scholar (Alumni)',
+    topic: 'Production of BioFuel from Biomass using Microbial Enzymes and Nanomaterials',
+  },
   {
     id: 'supriyo-mukherjee',
     name: 'Supriyo Mukherjee',
+    degree: 'Former Research Assistant · Research Scientist-I (JU)',
+    period: 'April 2025–Present · Jadavpur University',
+    currentAffiliation: 'Jadavpur University, Kolkata, India',
     role: 'Research Scientist-I (April 2025–Present) · Ph.D. Research Scholar (JU)',
     department: 'Department of Life Science & Biotechnology',
     institution: 'Jadavpur University, Kolkata, India',
@@ -1292,7 +1304,10 @@ export const PHD_SCHOLARS: Scholar[] = [
   {
     id: 'shibila-thasneem',
     name: 'Shibila Thasneem Valiyavilakkattvalli',
-    role: 'Independent Research Collaborator',
+    degree: 'Integrated M.Sc. (Systems & Computational Biology)',
+    period: 'Alumni · Research Collaborator',
+    currentAffiliation: 'University of Hyderabad (Research Collaboration)',
+    role: 'Independent Research Collaborator (Alumni)',
     department: 'Molecular Modelling and Simulation Laboratory, School of Life Sciences',
     institution: 'University of Hyderabad (Research Collaboration)',
     topic:
@@ -1315,8 +1330,6 @@ export const PHD_SCHOLARS: Scholar[] = [
     ],
   },
 ];
-
-export const ALUMNI_MEMBERS: AlumniMember[] = [];
 
 export const LAB_ACTIVITIES: LabActivityItem[] = [];
 

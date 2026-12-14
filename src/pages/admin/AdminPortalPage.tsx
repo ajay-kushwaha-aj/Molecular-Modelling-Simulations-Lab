@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import mmsLabLogo from '../../assets/mms-lab-logo.png';
 import {
   fetchAdminDashboard,
@@ -43,11 +43,50 @@ type SettingsSubTab = 'settings' | 'homepage' | 'contact' | 'governance';
 
 export const AdminPortalPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [user, setUser] = useState<AdminUser | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<AdminTabId>('overview');
-  const [settingsSubTab, setSettingsSubTab] = useState<SettingsSubTab>('settings');
+
+  const rawTab = searchParams.get('tab') as AdminTabId | null;
+  const activeTab: AdminTabId =
+    rawTab && rawTab in TAB_TITLES ? rawTab : 'overview';
+  const rawSub = searchParams.get('section') as SettingsSubTab | null;
+  const settingsSubTab: SettingsSubTab =
+    rawSub === 'homepage' || rawSub === 'contact' || rawSub === 'governance'
+      ? rawSub
+      : 'settings';
+
+  const setActiveTab = useCallback(
+    (tab: AdminTabId) => {
+      const next = new URLSearchParams(searchParams);
+      if (tab === 'overview') {
+        next.delete('tab');
+      } else {
+        next.set('tab', tab);
+      }
+      if (tab !== 'settings') {
+        next.delete('section');
+      }
+      setSearchParams(next);
+    },
+    [searchParams, setSearchParams]
+  );
+
+  const setSettingsSubTab = useCallback(
+    (sub: SettingsSubTab) => {
+      const next = new URLSearchParams(searchParams);
+      next.set('tab', 'settings');
+      if (sub === 'settings') {
+        next.delete('section');
+      } else {
+        next.set('section', sub);
+      }
+      setSearchParams(next);
+    },
+    [searchParams, setSearchParams]
+  );
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [toast, setToast] = useState<{ message: string; variant: 'success' | 'error' } | null>(

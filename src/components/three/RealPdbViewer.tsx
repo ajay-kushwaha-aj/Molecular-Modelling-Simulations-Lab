@@ -33,7 +33,7 @@ function applyPdbStyle(
   theme: 'light' | 'dark'
 ): void {
   viewer.removeAllSurfaces();
-  viewer.setBackgroundColor(theme === 'dark' ? '#0C2134' : '#FFFFFF', 0);
+  viewer.setBackgroundColor(theme === 'dark' ? '#0C2134' : '#F8FBFF', 1);
 
   if (styleMode === 'stick') {
     viewer.setStyle({ resn: 'HOH' }, {});
@@ -68,8 +68,8 @@ function applyPdbStyle(
     viewer.addSurface(
       $3Dmol.SurfaceType.SES,
       {
-        opacity: 0.65,
-        color: theme === 'dark' ? '#38BDF8' : '#0C4A6E',
+        opacity: theme === 'dark' ? 0.65 : 0.72,
+        color: theme === 'dark' ? '#38BDF8' : '#0284C7',
       },
       { hetflag: false }
     );
@@ -133,8 +133,8 @@ export const RealPdbViewer = forwardRef<RealPdbViewerHandle, RealPdbViewerProps>
 
           if (!viewerRef.current) {
             viewerRef.current = $3Dmol.createViewer(containerRef.current, {
-              backgroundColor: theme === 'dark' ? '#0C2134' : '#FFFFFF',
-              backgroundAlpha: 0,
+              backgroundColor: theme === 'dark' ? '#0C2134' : '#F8FBFF',
+              backgroundAlpha: 1,
               antialias: true,
             });
           }

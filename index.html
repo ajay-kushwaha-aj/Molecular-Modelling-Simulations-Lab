@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -94,14 +94,14 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem('mms-lab-theme');
-          if (saved === 'dark' || saved === 'light') {
+          var saved = localStorage.getItem('mms-lab-theme-v2');
+          if (saved === 'light' || saved === 'dark') {
             document.documentElement.setAttribute('data-theme', saved);
           } else {
-            document.documentElement.setAttribute('data-theme', 'light');
+            document.documentElement.setAttribute('data-theme', 'dark');
           }
         } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'light');
+          document.documentElement.setAttribute('data-theme', 'dark');
         }
       })();
     </script>

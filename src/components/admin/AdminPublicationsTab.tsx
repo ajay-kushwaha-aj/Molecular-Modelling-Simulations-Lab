@@ -56,7 +56,7 @@ function createEmptyPublication(): Record<string, unknown> {
     doi_url: '',
     scholar_url: '',
     publication_type: 'Journal Article',
-    category: 'silk',
+    category: '',
     citations: 0,
     abstract: '',
     show_in_notifications: 0,
@@ -461,10 +461,14 @@ export const AdminPublicationsTab: React.FC<AdminPublicationsTabProps> = ({
                   Category
                 </label>
                 <select
-                  value={String(editing.category || 'silk')}
+                  required
+                  value={String(editing.category || '')}
                   onChange={(e) => setEditing({ ...editing, category: e.target.value })}
                   className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
                 >
+                  <option value="" disabled>
+                    Select Research Category
+                  </option>
                   <option value="silk">Silk Hydrogel</option>
                   <option value="biofuels">Biofuels</option>
                   <option value="biomimetic">Biomimetic</option>

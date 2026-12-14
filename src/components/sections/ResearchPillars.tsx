@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -6,6 +6,8 @@ import {
   ArrowUpRight,
   Atom,
   BookOpen,
+  ChevronLeft,
+  ChevronRight,
   Compass,
   Cpu,
   Droplets,
@@ -43,11 +45,32 @@ export const ResearchPillars: React.FC<ResearchPillarsProps> = ({
 }) => {
   const { researchPillars: RESEARCH_PILLARS, publications: PUBLICATIONS } = useCmsData();
   const detailPanelRef = useRef<HTMLDivElement>(null);
+  const [flipDirection, setFlipDirection] = useState<1 | -1>(1);
+
+  const selectedIndex = useMemo(() => {
+    const idx = RESEARCH_PILLARS.findIndex((p) => p.id === selectedPillarId);
+    return idx >= 0 ? idx : 0;
+  }, [RESEARCH_PILLARS, selectedPillarId]);
 
   const selectedPillar = useMemo(
-    () => RESEARCH_PILLARS.find((p) => p.id === selectedPillarId) ?? RESEARCH_PILLARS[0],
-    [RESEARCH_PILLARS, selectedPillarId]
+    () => RESEARCH_PILLARS[selectedIndex] ?? RESEARCH_PILLARS[0],
+    [RESEARCH_PILLARS, selectedIndex]
   );
+
+  const prevPillar =
+    RESEARCH_PILLARS[(selectedIndex - 1 + RESEARCH_PILLARS.length) % RESEARCH_PILLARS.length];
+  const nextPillar =
+    RESEARCH_PILLARS[(selectedIndex + 1) % RESEARCH_PILLARS.length];
+
+  const handleSwitchPillarInPlace = (targetId: MoleculeType, dir?: 1 | -1) => {
+    const targetIdx = RESEARCH_PILLARS.findIndex((p) => p.id === targetId);
+    if (dir) {
+      setFlipDirection(dir);
+    } else if (targetIdx >= 0) {
+      setFlipDirection(targetIdx >= selectedIndex ? 1 : -1);
+    }
+    onSelectPillar(targetId);
+  };
 
   const relatedPublications = useMemo(
     () =>
@@ -160,43 +183,120 @@ export const ResearchPillars: React.FC<ResearchPillarsProps> = ({
         </div>
 
         {/* Detailed Research Theme Explorer Panel */}
-        <div ref={detailPanelRef} className="mt-8">
-          <AnimatePresence mode="wait">
+        <div ref={detailPanelRef} className="mt-8" style={{ perspective: 1400 }}>
+          <AnimatePresence mode="wait" custom={flipDirection}>
             <motion.div
               key={selectedPillar.id}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-10 space-y-8"
+              custom={flipDirection}
+              initial={{
+                opacity: 0,
+                rotateY: flipDirection > 0 ? 10 : -10,
+                x: flipDirection > 0 ? 28 : -28,
+                transformOrigin: flipDirection > 0 ? 'left center' : 'right center',
+              }}
+              animate={{ opacity: 1, rotateY: 0, x: 0 }}
+              exit={{
+                opacity: 0,
+                rotateY: flipDirection > 0 ? -10 : 10,
+                x: flipDirection > 0 ? -28 : 28,
+              }}
+              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+              className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-10 space-y-8 shadow-sm"
             >
-              {/* Detail Header */}
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[var(--border-subtle)]">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--brand-secondary)]">
-                      Pillar {selectedPillar.number} · Research Focus
-                    </span>
-                    <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-band)] px-2.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
-                      Verified CV &amp; Published Records
-                    </span>
+              {/* Detail Header + In-Place Notebook Page-Turn Switcher */}
+              <div className="flex flex-col gap-4 pb-6 border-b border-[var(--border-subtle)]">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--brand-secondary)]">
+                        Pillar {selectedPillar.number} · Research Focus
+                      </span>
+                      <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-band)] px-2.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+                        Verified CV &amp; Published Records
+                      </span>
+                    </div>
+                    <h3 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
+                      {selectedPillar.title}
+                    </h3>
                   </div>
-                  <h3 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
-                    {selectedPillar.title}
-                  </h3>
-                </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    onInspect3D(selectedPillar.id);
-                    const stageEl = document.querySelector('#research-3d-stage');
-                    stageEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                  }}
-                  className="tactile-btn self-start md:self-auto inline-flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-semibold text-[var(--bg-surface)] hover:bg-[var(--brand-secondary)] hover:text-white"
-                >
-                  <span>Inspect Illustrative 3D Model ↑</span>
-                </button>
+                  <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+                    {/* Notebook Prev / Pillar Pills / Next */}
+                    <div className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-band)]/55 p-1">
+                      <div className="relative group">
+                        <button
+                          type="button"
+                          onClick={() => handleSwitchPillarInPlace(prevPillar.id, -1)}
+                          aria-label={`Previous: ${prevPillar.title}`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-surface)] hover:text-[var(--brand-secondary)] transition-colors"
+                        >
+                          <ChevronLeft className="h-4 w-4" strokeWidth={2} />
+                        </button>
+                        <span
+                          role="tooltip"
+                          className="pointer-events-none absolute left-1/2 bottom-full z-30 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--text-primary)] px-2.5 py-1 font-mono text-[10.5px] font-medium text-[var(--bg-surface)] opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                        >
+                          ← Pillar {prevPillar.number}: {prevPillar.title}
+                        </span>
+                      </div>
+
+                      {RESEARCH_PILLARS.map((p) => {
+                        const active = p.id === selectedPillar.id;
+                        return (
+                          <div key={`switch-${p.id}`} className="relative group">
+                            <button
+                              type="button"
+                              onClick={() => handleSwitchPillarInPlace(p.id)}
+                              aria-label={`Switch to Pillar ${p.number}: ${p.title}`}
+                              className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors ${
+                                active
+                                  ? 'bg-[var(--brand-primary)] text-[var(--bg-surface)] shadow-sm'
+                                  : 'text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]'
+                              }`}
+                            >
+                              {p.number}
+                            </button>
+                            <span
+                              role="tooltip"
+                              className="pointer-events-none absolute left-1/2 bottom-full z-30 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--text-primary)] px-2.5 py-1 font-mono text-[10.5px] font-medium text-[var(--bg-surface)] opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                            >
+                              Pillar {p.number}: {p.title}
+                            </span>
+                          </div>
+                        );
+                      })}
+
+                      <div className="relative group">
+                        <button
+                          type="button"
+                          onClick={() => handleSwitchPillarInPlace(nextPillar.id, 1)}
+                          aria-label={`Next: ${nextPillar.title}`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-surface)] hover:text-[var(--brand-secondary)] transition-colors"
+                        >
+                          <ChevronRight className="h-4 w-4" strokeWidth={2} />
+                        </button>
+                        <span
+                          role="tooltip"
+                          className="pointer-events-none absolute right-0 bottom-full z-30 mb-2 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--text-primary)] px-2.5 py-1 font-mono text-[10.5px] font-medium text-[var(--bg-surface)] opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                        >
+                          Pillar {nextPillar.number}: {nextPillar.title} →
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onInspect3D(selectedPillar.id);
+                        const stageEl = document.querySelector('#research-3d-stage');
+                        stageEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      }}
+                      className="tactile-btn inline-flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-semibold text-[var(--bg-surface)] hover:bg-[var(--brand-secondary)] hover:text-white"
+                    >
+                      <span>Inspect Illustrative 3D Model ↑</span>
+                    </button>
+                  </div>
+                </div>
               </div>
 
               {/* 1. Scientific Background */}
@@ -401,6 +501,43 @@ export const ResearchPillars: React.FC<ResearchPillarsProps> = ({
                       </p>
                     </div>
                   ))}
+                </div>
+              </div>
+
+              {/* Bottom Notebook Page-Turn Footer */}
+              <div className="pt-6 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div className="relative group">
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchPillarInPlace(prevPillar.id, -1)}
+                    className="w-full sm:w-auto inline-flex items-center justify-between sm:justify-start gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-band)]/45 px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-secondary)] hover:text-[var(--brand-secondary)] transition-colors"
+                  >
+                    <ChevronLeft className="h-4 w-4 shrink-0" strokeWidth={2} />
+                    <span className="font-mono">Previous · Pillar {prevPillar.number}</span>
+                  </button>
+                  <span
+                    role="tooltip"
+                    className="pointer-events-none absolute left-0 bottom-full z-30 mb-2 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--text-primary)] px-2.5 py-1 font-mono text-[10.5px] font-medium text-[var(--bg-surface)] opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                  >
+                    ← {prevPillar.title}
+                  </span>
+                </div>
+
+                <div className="relative group">
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchPillarInPlace(nextPillar.id, 1)}
+                    className="w-full sm:w-auto inline-flex items-center justify-between sm:justify-end gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-band)]/45 px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-secondary)] hover:text-[var(--brand-secondary)] transition-colors"
+                  >
+                    <span className="font-mono">Next · Pillar {nextPillar.number}</span>
+                    <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={2} />
+                  </button>
+                  <span
+                    role="tooltip"
+                    className="pointer-events-none absolute right-0 bottom-full z-30 mb-2 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--text-primary)] px-2.5 py-1 font-mono text-[10.5px] font-medium text-[var(--bg-surface)] opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                  >
+                    {nextPillar.title} →
+                  </span>
                 </div>
               </div>
             </motion.div>
