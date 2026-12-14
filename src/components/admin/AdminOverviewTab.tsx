@@ -326,10 +326,10 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => onNavigateTab('settings')}
+              onClick={() => onNavigateTab('audit-logs')}
               className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[var(--admin-secondary)] hover:underline"
             >
-              <span>Audit &amp; Settings</span>
+              <span>View All Logs</span>
               <ArrowRight className="h-3 w-3" />
             </button>
           </div>

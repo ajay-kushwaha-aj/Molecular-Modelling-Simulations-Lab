@@ -9,6 +9,7 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  ScrollText,
   Settings,
   Users,
   X,
@@ -24,6 +25,7 @@ export type AdminTabId =
   | 'projects'
   | 'activities'
   | 'media'
+  | 'audit-logs'
   | 'settings';
 
 export interface AdminSidebarCounts {
@@ -78,6 +80,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'SYSTEM',
     items: [
       { id: 'media', label: 'Media Library', icon: FolderOpen, countKey: 'media' },
+      { id: 'audit-logs', label: 'Audit Logs', icon: ScrollText },
       { id: 'settings', label: 'Lab Settings', icon: Settings },
     ],
   },

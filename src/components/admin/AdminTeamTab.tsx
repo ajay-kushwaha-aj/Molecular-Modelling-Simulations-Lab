@@ -1,5 +1,20 @@
 import React, { useMemo, useState } from 'react';
-import { Award, DownloadCloud, Mail, Pencil, Plus, Search, Trash2, UserCheck, Users } from 'lucide-react';
+import {
+  Award,
+  DownloadCloud,
+  ExternalLink,
+  Eye,
+  GraduationCap,
+  Mail,
+  MapPin,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  UserCheck,
+  Users,
+} from 'lucide-react';
+import piPhoto from '../../assets/pi-moumita-saharay.jpg';
 import { deleteAdminEntity, resolveMediaUrl, upsertAdminEntity } from '../../lib/cmsApi';
 import { useCmsData } from '../../context/CmsDataContext';
 import { ALUMNI_MEMBERS, PHD_SCHOLARS, type Scholar } from '../../data/labData';
@@ -256,6 +271,7 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('All');
   const [editing, setEditing] = useState<Record<string, unknown> | null>(null);
+  const [viewing, setViewing] = useState<Record<string, unknown> | null>(null);
   const [saving, setSaving] = useState(false);
   const [syncingDefaults, setSyncingDefaults] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -570,12 +586,14 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
             const topic = String(hydrated.research_topic || hydrated.short_bio || '');
             const email = hydrated.email ? String(hydrated.email) : '';
             const joinedYear = hydrated.office_room ? String(hydrated.office_room) : '';
-            const photoUrl = hydrated.photo_url
-              ? resolveMediaUrl(String(hydrated.photo_url))
-              : '';
             const catUpper = String(item.category || '').toUpperCase();
             const isAlumni = catUpper === 'ALUMNI';
             const isPi = catUpper === 'PI';
+            const photoUrl = hydrated.photo_url
+              ? resolveMediaUrl(String(hydrated.photo_url))
+              : isPi || name.toLowerCase().includes('moumita')
+                ? piPhoto
+                : '';
 
             return (
               <div
@@ -603,22 +621,20 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
                   )}
 
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="truncate font-display text-[15px] font-bold tracking-[-0.02em] text-[var(--admin-text)]">
-                        {name}
-                      </h3>
-                      {joinedYear && (
-                        <span className="shrink-0 font-mono text-[10.5px] text-[var(--admin-text-muted)]">
-                          {joinedYear}
-                        </span>
-                      )}
-                    </div>
+                    <h3 className="font-display text-[15px] font-bold leading-snug tracking-[-0.02em] text-[var(--admin-text)]">
+                      {name}
+                    </h3>
                     <p
                       className="mt-0.5 truncate text-xs font-medium"
                       style={{ color: 'var(--admin-secondary)' }}
                     >
                       {role}
                     </p>
+                    {joinedYear && (
+                      <p className="mt-0.5 truncate font-mono text-[10.5px] text-[var(--admin-text-muted)]">
+                        {joinedYear}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -674,6 +690,22 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
                   )}
 
                   <div className="flex items-center gap-1.5">
+                    <div className="relative group">
+                      <button
+                        type="button"
+                        onClick={() => setViewing(hydrated)}
+                        aria-label={`View full profile of ${name}`}
+                        className="inline-flex items-center justify-center rounded-lg border border-[var(--admin-border)] p-1.5 text-[var(--admin-text-secondary)] transition-colors hover:border-[var(--admin-secondary)] hover:text-[var(--admin-secondary)]"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                      </button>
+                      <span
+                        role="tooltip"
+                        className="pointer-events-none absolute left-1/2 bottom-full z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md border border-[var(--admin-border)] bg-[var(--admin-text)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--admin-surface)] opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                      >
+                        View Full Profile
+                      </span>
+                    </div>
                     <button
                       type="button"
                       onClick={() => setEditing(openEditorWithHydration(item))}
@@ -1164,6 +1196,231 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
             </div>
           </form>
         )}
+      </AdminSlideDrawer>
+
+      {/* View Full Profile Slide-Over Drawer */}
+      <AdminSlideDrawer
+        isOpen={Boolean(viewing)}
+        onClose={() => setViewing(null)}
+        title={String(viewing?.full_name || 'Member Profile')}
+        subtitle={String(viewing?.role_title || '')}
+      >
+        {viewing && (() => {
+          const vName = String(viewing.full_name || 'Member');
+          const vCat = String(viewing.category || '').toUpperCase();
+          const vIsPi = vCat === 'PI' || vName.toLowerCase().includes('moumita');
+          const vPhoto = viewing.photo_url
+            ? resolveMediaUrl(String(viewing.photo_url))
+            : vIsPi
+              ? piPhoto
+              : '';
+          const vEducation = parseFlexibleArray(viewing.education_text, 'lines');
+          const vExperience = parseFlexibleArray(viewing.experience_text, 'lines');
+          const vDetailedBio = parseFlexibleArray(viewing.detailed_bio_text, 'lines');
+          const vInterests = parseFlexibleArray(viewing.research_interests_text, 'comma');
+          const vLinks = [
+            { label: 'LinkedIn', url: String(viewing.linkedin_url || '') },
+            { label: 'Google Scholar', url: String(viewing.google_scholar_url || '') },
+            { label: 'ORCID', url: String(viewing.orcid_url || '') },
+            { label: 'Website', url: String(viewing.website_url || '') },
+          ].filter((l) => l.url);
+
+          return (
+            <div className="space-y-5 text-sm">
+              <div className="flex items-start gap-4">
+                {vPhoto ? (
+                  <img
+                    src={vPhoto}
+                    alt={vName}
+                    className="h-20 w-20 shrink-0 rounded-2xl border border-[var(--admin-border)] object-cover object-top"
+                  />
+                ) : (
+                  <div
+                    className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-[var(--admin-border)] font-display text-xl font-bold"
+                    style={{
+                      backgroundColor: 'var(--admin-tinted)',
+                      color: 'var(--admin-primary)',
+                    }}
+                  >
+                    {getInitials(vName)}
+                  </div>
+                )}
+
+                <div className="min-w-0 space-y-1">
+                  <span
+                    className="inline-block rounded-md px-2 py-0.5 font-mono text-[10.5px] font-semibold"
+                    style={{
+                      backgroundColor: 'var(--admin-secondary-soft)',
+                      color: 'var(--admin-secondary)',
+                    }}
+                  >
+                    {String(viewing.role_title || viewing.category || 'Member')}
+                  </span>
+                  <h4 className="font-display text-lg font-bold text-[var(--admin-text)]">
+                    {vName}
+                  </h4>
+                  {(Boolean(viewing.department) || Boolean(viewing.institution)) && (
+                    <p className="text-xs text-[var(--admin-text-muted)]">
+                      {[viewing.department, viewing.institution].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {(Boolean(viewing.email) || Boolean(viewing.office_room) || Boolean(viewing.lab_room)) && (
+                <div className="space-y-1.5 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-canvas)] p-3.5 text-xs">
+                  {Boolean(viewing.email) && (
+                    <div className="flex items-center gap-2 text-[var(--admin-text-secondary)]">
+                      <Mail className="h-3.5 w-3.5 text-[var(--admin-secondary)]" />
+                      <span className="font-mono">{String(viewing.email)}</span>
+                    </div>
+                  )}
+                  {(Boolean(viewing.office_room) || Boolean(viewing.lab_room)) && (
+                    <div className="flex items-center gap-2 text-[var(--admin-text-muted)]">
+                      <MapPin className="h-3.5 w-3.5 text-[var(--admin-secondary)]" />
+                      <span className="font-mono">
+                        {[
+                          viewing.office_room ? `Office/Year: ${String(viewing.office_room)}` : '',
+                          viewing.lab_room ? `Lab: ${String(viewing.lab_room)}` : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {Boolean(viewing.research_topic) && (
+                <div className="space-y-1">
+                  <div className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[var(--admin-secondary)]">
+                    Current Research Topic
+                  </div>
+                  <p className="text-xs leading-relaxed text-[var(--admin-text)]">
+                    {String(viewing.research_topic)}
+                  </p>
+                </div>
+              )}
+
+              {vDetailedBio.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[var(--admin-secondary)]">
+                    Research Summary
+                  </div>
+                  {vDetailedBio.map((p, idx) => (
+                    <p key={idx} className="text-xs leading-relaxed text-[var(--admin-text-secondary)]">
+                      {p}
+                    </p>
+                  ))}
+                </div>
+              )}
+
+              {Boolean(viewing.short_bio) && (
+                <div className="space-y-1">
+                  <div className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[var(--admin-secondary)]">
+                    Short Biography
+                  </div>
+                  <p className="text-xs leading-relaxed text-[var(--admin-text-secondary)]">
+                    {String(viewing.short_bio)}
+                  </p>
+                </div>
+              )}
+
+              {vEducation.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[var(--admin-secondary)]">
+                    <GraduationCap className="h-3.5 w-3.5" />
+                    <span>Education</span>
+                  </div>
+                  <ul className="space-y-1 text-xs text-[var(--admin-text-secondary)]">
+                    {vEducation.map((edu, idx) => (
+                      <li key={idx}>• {edu}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {vExperience.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[var(--admin-secondary)]">
+                    Experience
+                  </div>
+                  <ul className="space-y-1 text-xs text-[var(--admin-text-secondary)]">
+                    {vExperience.map((exp, idx) => (
+                      <li key={idx}>• {exp}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {vInterests.length > 0 && (
+                <div className="space-y-2">
+                  <div className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[var(--admin-secondary)]">
+                    Research Interests
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {vInterests.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-lg border border-[var(--admin-border)] bg-[var(--admin-tinted)]/60 px-2.5 py-1 font-mono text-[10.5px] text-[var(--admin-text)]"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {vLinks.length > 0 && (
+                <div className="space-y-2">
+                  <div className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[var(--admin-secondary)]">
+                    Academic Links
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {vLinks.map((lnk) => (
+                      <a
+                        key={lnk.label}
+                        href={lnk.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--admin-border)] px-2.5 py-1 font-mono text-[11px] text-[var(--admin-secondary)] hover:bg-[var(--admin-hover)]"
+                      >
+                        <span>{lnk.label}</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2.5 border-t border-[var(--admin-border)] pt-4">
+                <button
+                  type="button"
+                  onClick={() => setViewing(null)}
+                  className="rounded-xl border border-[var(--admin-border)] px-4 py-2 text-xs font-medium text-[var(--admin-text-secondary)] hover:bg-[var(--admin-hover)]"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextEdit = { ...viewing };
+                    setViewing(null);
+                    setEditing(nextEdit);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
+                  style={{
+                    backgroundColor: 'var(--admin-primary)',
+                    color: 'var(--admin-on-primary)',
+                  }}
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  <span>Edit Profile</span>
+                </button>
+              </div>
+            </div>
+          );
+        })()}
       </AdminSlideDrawer>
 
       {/* Delete Confirmation Modal */}

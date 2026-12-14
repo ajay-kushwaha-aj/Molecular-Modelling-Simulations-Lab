@@ -21,6 +21,7 @@ import { AdminTeamTab } from '../../components/admin/AdminTeamTab';
 import { AdminPublicationsTab } from '../../components/admin/AdminPublicationsTab';
 import { AdminGrantsTab } from '../../components/admin/AdminGrantsTab';
 import { AdminActivitiesTab } from '../../components/admin/AdminActivitiesTab';
+import { AdminAuditLogsTab } from '../../components/admin/AdminAuditLogsTab';
 import { AdminToast } from '../../components/admin/AdminToast';
 import {
   AdminGovernancePanel,
@@ -36,6 +37,7 @@ const TAB_TITLES: Record<AdminTabId, string> = {
   projects: 'Funded Grants',
   activities: 'Activities & Gallery',
   media: 'Media Library',
+  'audit-logs': 'Administrative Audit Logs',
   settings: 'Lab Settings',
 };
 
@@ -404,6 +406,10 @@ export const AdminPortalPage: React.FC = () => {
             <AdminMediaPanel onNotify={notify} onCountChange={setMediaCount} />
           )}
 
+          {activeTab === 'audit-logs' && (
+            <AdminAuditLogsTab user={user} onNotify={notify} />
+          )}
+
           {activeTab === 'settings' && (
             <div className="space-y-6">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -423,7 +429,7 @@ export const AdminPortalPage: React.FC = () => {
                     { id: 'settings', label: 'General & SEO' },
                     { id: 'homepage', label: 'Homepage Manager' },
                     { id: 'contact', label: 'Contact & Opportunities' },
-                    { id: 'governance', label: 'Users, Backups & Logs' },
+                    { id: 'governance', label: 'Users & Backups' },
                   ] as const
                 ).map((sub) => {
                   const active = settingsSubTab === sub.id;

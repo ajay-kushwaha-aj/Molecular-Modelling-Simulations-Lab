@@ -14,7 +14,6 @@ import {
   API_BASE,
   createAdminUser,
   deleteMediaAdmin,
-  fetchAuditLogs,
   fetchUsageStats,
   getSingletonAdmin,
   listAdminUsers,
@@ -837,7 +836,6 @@ export const AdminGovernancePanel: React.FC<{
   onNotify: NotifyFn;
 }> = ({ user, onNotify }) => {
   const [users, setUsers] = useState<Array<Record<string, unknown>>>([]);
-  const [logs, setLogs] = useState<Array<Record<string, unknown>>>([]);
   const [usage, setUsage] = useState<UsageStatsPayload | null>(null);
   const [newEmail, setNewEmail] = useState('');
   const [newName, setNewName] = useState('');
@@ -847,9 +845,8 @@ export const AdminGovernancePanel: React.FC<{
     const uRes = await fetchUsageStats();
     setUsage(uRes);
     if (user.role === 'ADMIN') {
-      const [usersRes, logsRes] = await Promise.all([listAdminUsers(), fetchAuditLogs()]);
+      const usersRes = await listAdminUsers();
       setUsers(usersRes.items);
-      setLogs(logsRes.items);
     }
   };
 
@@ -1002,15 +999,6 @@ export const AdminGovernancePanel: React.FC<{
               </div>
             ))}
           </div>
-        </div>
-      )}
-
-      {user.role === 'ADMIN' && (
-        <div className="space-y-3 rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6">
-          <h3 className="font-display text-base font-bold text-[var(--admin-text)]">
-            Administrative Audit Logs
-          </h3>
-          <AuditLogTable logs={logs} maxHeightClass="max-h-96" />
         </div>
       )}
     </div>
