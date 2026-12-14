@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ExternalLink, Link2, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Clock, ExternalLink, Link2, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 import {
   deleteAdminEntity,
   triggerWorkflowAction,
@@ -37,9 +37,35 @@ function createEmptyNotice(): Record<string, unknown> {
     is_featured: 1,
     external_url: '',
     internal_route: '',
+    publish_date: '',
     expiry_date: '',
     status: 'published',
   };
+}
+
+function toLocalDatetimeInput(raw: unknown): string {
+  const str = String(raw ?? '').trim();
+  if (!str) return '';
+  const d = new Date(str);
+  if (Number.isNaN(d.getTime())) return str.slice(0, 16);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
+    d.getHours()
+  )}:${pad(d.getMinutes())}`;
+}
+
+function formatScheduledLabel(raw: unknown): string {
+  const str = String(raw ?? '').trim();
+  if (!str) return '';
+  const d = new Date(str);
+  if (Number.isNaN(d.getTime())) return str;
+  return d.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
 }
 
 export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
@@ -117,9 +143,13 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
       const id = editing.id ? String(editing.id) : null;
       const isNew = Boolean(editing.is_featured);
 
+      const isPublished = (editing.status || 'published') === 'published';
+      const hasSchedule = !isPublished && Boolean(String(editing.publish_date || '').trim());
+
       const payload: Record<string, unknown> = {
         ...editing,
         status: editing.status || 'published',
+        publish_date: isPublished ? '' : editing.publish_date || '',
         is_featured: isNew ? 1 : 0,
       };
       const res = await upsertAdminEntity('announcements', id, payload);
@@ -132,7 +162,15 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
       onItemsChange(updatedList);
       setEditing(null);
       void refreshPublicCms();
-      onNotify(id ? 'Notice updated.' : 'Notice published.');
+      onNotify(
+        isPublished
+          ? id
+            ? 'Notice updated & published.'
+            : 'Notice published.'
+          : hasSchedule
+            ? 'Notice scheduled for auto-publish.'
+            : 'Notice saved as draft.'
+      );
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Failed to save notice.', 'error');
     } finally {
@@ -225,6 +263,25 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
                       >
                         {String(item.category || 'Notice')}
                       </span>
+
+                      {!isVisible && (
+                        <span
+                          className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-semibold"
+                          style={{
+                            backgroundColor: 'var(--admin-tinted)',
+                            color: 'var(--admin-text-muted)',
+                          }}
+                        >
+                          {item.publish_date ? (
+                            <>
+                              <Clock className="h-3 w-3" />
+                              <span>Scheduled · {formatScheduledLabel(item.publish_date)}</span>
+                            </>
+                          ) : (
+                            <span>Draft</span>
+                          )}
+                        </span>
+                      )}
 
                       {isPinned && (
                         <span
@@ -483,17 +540,52 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
               />
             </div>
 
-            <div className="flex items-center justify-between rounded-xl border border-[var(--admin-border)] bg-[var(--admin-canvas)] px-3.5 py-2.5">
-              <span className="text-xs font-medium text-[var(--admin-text-secondary)]">
-                Publish immediately to website
-              </span>
-              <AdminSwitch
-                checked={String(editing.status || 'published') === 'published'}
-                label="Publish immediately"
-                onChange={(next) =>
-                  setEditing({ ...editing, status: next ? 'published' : 'draft' })
-                }
-              />
+            <div className="space-y-3 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-canvas)] px-3.5 py-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <span className="text-xs font-medium text-[var(--admin-text)]">
+                    Publish immediately to website
+                  </span>
+                  <p className="text-[11px] text-[var(--admin-text-muted)]">
+                    Turn off to save as a draft or schedule for later
+                  </p>
+                </div>
+                <AdminSwitch
+                  checked={String(editing.status || 'published') === 'published'}
+                  label="Publish immediately"
+                  onChange={(next) =>
+                    setEditing({
+                      ...editing,
+                      status: next ? 'published' : 'draft',
+                      publish_date: next ? '' : editing.publish_date || '',
+                    })
+                  }
+                />
+              </div>
+
+              {String(editing.status || 'published') !== 'published' && (
+                <div className="border-t border-[var(--admin-border)] pt-3">
+                  <label className="mb-1 flex items-center gap-1.5 text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                    <Clock className="h-3.5 w-3.5 text-[var(--admin-secondary)]" />
+                    <span>Schedule Auto-Publish (Optional Date &amp; Time)</span>
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={toLocalDatetimeInput(editing.publish_date)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setEditing({
+                        ...editing,
+                        publish_date: val ? new Date(val).toISOString() : '',
+                      });
+                    }}
+                    className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
+                  />
+                  <p className="mt-1 text-[11px] text-[var(--admin-text-muted)]">
+                    Leave blank to keep as a manual draft, or set a date &amp; time to auto-publish.
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="flex items-center justify-end gap-2.5 border-t border-[var(--admin-border)] pt-4">
@@ -513,7 +605,15 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
                   color: 'var(--admin-on-primary)',
                 }}
               >
-                {saving ? 'Saving…' : editing.id ? 'Save Changes' : 'Publish Notice'}
+                {saving
+                  ? 'Saving…'
+                  : String(editing.status || 'published') !== 'published'
+                    ? String(editing.publish_date || '').trim()
+                      ? 'Schedule Draft'
+                      : 'Save as Draft'
+                    : editing.id
+                      ? 'Save & Publish'
+                      : 'Publish Notice'}
               </button>
             </div>
           </form>

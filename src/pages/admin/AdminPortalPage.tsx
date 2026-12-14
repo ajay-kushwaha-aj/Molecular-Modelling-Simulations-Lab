@@ -88,6 +88,7 @@ export const AdminPortalPage: React.FC = () => {
   );
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const [toast, setToast] = useState<{ message: string; variant: 'success' | 'error' } | null>(
     null
@@ -315,6 +316,8 @@ export const AdminPortalPage: React.FC = () => {
         onLogout={() => void handleLogout()}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -323,7 +326,11 @@ export const AdminPortalPage: React.FC = () => {
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
         />
 
-        <main className="mx-auto w-full max-w-6xl flex-1 p-5 sm:p-8">
+        <main
+          className={`mx-auto w-full flex-1 p-5 sm:p-8 transition-all duration-200 ${
+            sidebarCollapsed ? 'max-w-7xl' : 'max-w-6xl'
+          }`}
+        >
           {activeTab === 'overview' && (
             <AdminOverviewTab
               dashboard={dashboard}

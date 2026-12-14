@@ -1,5 +1,8 @@
 import React from 'react';
 import {
+  Activity,
+  ArrowRight,
+  Award,
   Bell,
   BookOpen,
   Database,
@@ -8,11 +11,13 @@ import {
   Plus,
   RefreshCw,
   ShieldCheck,
+  TrendingUp,
   Users,
 } from 'lucide-react';
 import type { DashboardPayload, UsageStatsPayload } from '../../lib/cmsApi';
 import type { AdminTabId } from './AdminSidebar';
 import { useCmsData } from '../../context/CmsDataContext';
+import { AuditLogTable } from '../../pages/admin/AdminMediaAndSettings';
 
 interface AdminOverviewTabProps {
   dashboard: DashboardPayload | null;
@@ -108,10 +113,11 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
   ];
 
   const r2UsedMb = usage ? (usage.r2.usedBytes / (1024 * 1024)).toFixed(1) : null;
+  const recentLogs = dashboard?.recentActivity?.slice(0, 6) ?? [];
 
   return (
     <div className="space-y-6">
-      {/* Greeting & Primary Actions */}
+      {/* Row 1: Greeting & Primary Actions */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[var(--admin-text)]">
@@ -148,7 +154,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
         </div>
       </div>
 
-      {/* 4 Uniform Clickable KPI Cards */}
+      {/* Row 2: 4 Uniform Clickable KPI Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {kpis.map((kpi) => {
           const Icon = kpi.icon;
@@ -157,9 +163,9 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
               key={kpi.label}
               type="button"
               onClick={() => onNavigateTab(kpi.tab)}
-              className="group rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 text-left transition-all hover:border-[var(--admin-secondary)] hover:bg-[var(--admin-hover)]"
+              className="group flex flex-col justify-between rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 text-left transition-all hover:border-[var(--admin-secondary)] hover:bg-[var(--admin-hover)]"
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex w-full items-center justify-between gap-2">
                 <span className="font-mono text-[10.5px] font-medium uppercase tracking-wider text-[var(--admin-text-muted)]">
                   {kpi.label}
                 </span>
@@ -176,16 +182,17 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
         })}
       </div>
 
-      {/* 2-Column Bottom Workspace Grid */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Quick Actions */}
-        <div className="rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 lg:col-span-7">
-          <h3 className="font-display text-base font-bold tracking-[-0.02em] text-[var(--admin-text)]">
-            Quick Actions
-          </h3>
-          <p className="mt-0.5 text-xs text-[var(--admin-text-muted)]">
-            Jump straight into adding new laboratory content.
-          </p>
+      {/* Row 3: Quick Actions & System Health */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
+        <div className="flex flex-col justify-between rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 lg:col-span-7">
+          <div>
+            <h3 className="font-display text-base font-bold tracking-[-0.02em] text-[var(--admin-text)]">
+              Quick Actions
+            </h3>
+            <p className="mt-0.5 text-xs text-[var(--admin-text-muted)]">
+              Jump straight into adding new laboratory content.
+            </p>
+          </div>
 
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {(
@@ -247,14 +254,15 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
           </div>
         </div>
 
-        {/* System Health */}
-        <div className="rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 lg:col-span-5">
-          <h3 className="font-display text-base font-bold tracking-[-0.02em] text-[var(--admin-text)]">
-            System Health
-          </h3>
-          <p className="mt-0.5 text-xs text-[var(--admin-text-muted)]">
-            Cloudflare edge infrastructure &amp; session security.
-          </p>
+        <div className="flex flex-col justify-between rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 lg:col-span-5">
+          <div>
+            <h3 className="font-display text-base font-bold tracking-[-0.02em] text-[var(--admin-text)]">
+              System Health
+            </h3>
+            <p className="mt-0.5 text-xs text-[var(--admin-text-muted)]">
+              Cloudflare edge infrastructure &amp; session security.
+            </p>
+          </div>
 
           <div className="mt-4 divide-y divide-[var(--admin-border)]">
             <div className="flex items-center justify-between gap-3 py-3 first:pt-0">
@@ -299,11 +307,82 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
                 <span>Media Storage (R2)</span>
               </div>
               <span className="font-mono text-[11px] text-[var(--admin-text)]">
-                {usage
-                  ? `${usage.r2.objectCount} files · ${r2UsedMb} MB`
-                  : 'Connected'}
+                {usage ? `${usage.r2.objectCount} files · ${r2UsedMb} MB` : 'Connected'}
               </span>
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Row 4: Recent Administrative Activity & Google Scholar Impact Snapshot */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
+        <div className="flex flex-col justify-between rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 lg:col-span-8">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Activity className="h-4 w-4 text-[var(--admin-secondary)]" />
+              <h3 className="font-display text-base font-bold tracking-[-0.02em] text-[var(--admin-text)]">
+                Recent Administrative Activity
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('settings')}
+              className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[var(--admin-secondary)] hover:underline"
+            >
+              <span>Audit &amp; Settings</span>
+              <ArrowRight className="h-3 w-3" />
+            </button>
+          </div>
+
+          <AuditLogTable logs={recentLogs} maxHeightClass="max-h-64" />
+        </div>
+
+        <div className="flex flex-col justify-between rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 lg:col-span-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-[var(--admin-tertiary)]" />
+              <h3 className="font-display text-base font-bold tracking-[-0.02em] text-[var(--admin-text)]">
+                Scholar Impact Snapshot
+              </h3>
+            </div>
+            <p className="mt-0.5 text-xs text-[var(--admin-text-muted)]">
+              Live bibliometric indicators for Dr. Moumita Saharay.
+            </p>
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            {[
+              { label: 'Total Citations', value: scholarMetrics.citationsAll },
+              { label: 'Since 2021', value: scholarMetrics.citationsSince2021 },
+              { label: 'h-index (All)', value: scholarMetrics.hIndexAll },
+              { label: 'i10-index (All)', value: scholarMetrics.i10IndexAll },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-canvas)]/60 p-3.5"
+              >
+                <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--admin-text-muted)]">
+                  {item.label}
+                </div>
+                <div className="mt-1 font-display text-xl font-bold tracking-[-0.02em] text-[var(--admin-text)]">
+                  {item.value}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-4 flex items-center justify-between border-t border-[var(--admin-border)] pt-3 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[var(--admin-text-muted)]">
+              <Award className="h-3.5 w-3.5 text-[var(--admin-secondary)]" />
+              <span>{scholarMetrics.totalPublications} Indexed Papers</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('publications')}
+              className="font-mono text-[11px] font-semibold text-[var(--admin-secondary)] hover:underline"
+            >
+              Manage →
+            </button>
           </div>
         </div>
       </div>

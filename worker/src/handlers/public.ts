@@ -34,7 +34,7 @@ export async function handlePublicBootstrap(
     env.DB.prepare("SELECT * FROM people WHERE status = 'published' ORDER BY display_order ASC, full_name ASC").all<Record<string, unknown>>(),
     env.DB.prepare("SELECT * FROM projects WHERE status = 'published' ORDER BY display_order ASC").all<Record<string, unknown>>(),
     env.DB.prepare(
-      "SELECT * FROM announcements WHERE status = 'published' AND (expiry_date IS NULL OR expiry_date = '' OR expiry_date >= date('now')) ORDER BY is_featured DESC, created_at DESC"
+      "SELECT * FROM announcements WHERE ((status = 'published' AND (publish_date IS NULL OR publish_date = '' OR datetime(publish_date) <= datetime('now'))) OR (status = 'draft' AND publish_date IS NOT NULL AND publish_date != '' AND datetime(publish_date) <= datetime('now'))) AND (expiry_date IS NULL OR expiry_date = '' OR expiry_date >= date('now')) ORDER BY is_featured DESC, created_at DESC"
     ).all<Record<string, unknown>>(),
     env.DB.prepare(
       "SELECT * FROM activities WHERE status = 'published' ORDER BY is_featured DESC, display_order ASC, created_at DESC"

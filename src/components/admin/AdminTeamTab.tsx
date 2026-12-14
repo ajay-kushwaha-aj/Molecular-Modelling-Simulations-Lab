@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { DownloadCloud, Mail, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Award, DownloadCloud, Mail, Pencil, Plus, Search, Trash2, UserCheck, Users } from 'lucide-react';
 import { deleteAdminEntity, resolveMediaUrl, upsertAdminEntity } from '../../lib/cmsApi';
 import { useCmsData } from '../../context/CmsDataContext';
 import { ALUMNI_MEMBERS, PHD_SCHOLARS, type Scholar } from '../../data/labData';
@@ -171,11 +171,19 @@ function scholarToPayload(
   };
 }
 
-function createEmptyMember(order: number): Record<string, unknown> {
+function createEmptyMember(
+  order: number,
+  presetCategory: '' | 'PI' | 'ALUMNI' = ''
+): Record<string, unknown> {
   return {
-    category: '',
+    category: presetCategory,
     full_name: '',
-    role_title: '',
+    role_title:
+      presetCategory === 'PI'
+        ? 'Principal Investigator'
+        : presetCategory === 'ALUMNI'
+          ? 'Alumni'
+          : '',
     department: 'Department of Systems and Computational Biology',
     institution: 'University of Hyderabad',
     research_topic: '',
@@ -542,8 +550,19 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((item) => {
+        (() => {
+          const piMembers = filtered.filter(
+            (m) => String(m.category || '').toUpperCase() === 'PI'
+          );
+          const alumniMembers = filtered.filter(
+            (m) => String(m.category || '').toUpperCase() === 'ALUMNI'
+          );
+          const teamMembers = filtered.filter((m) => {
+            const cat = String(m.category || '').toUpperCase();
+            return cat !== 'PI' && cat !== 'ALUMNI';
+          });
+
+          const renderMemberCard = (item: Record<string, unknown>) => {
             const id = String(item.id);
             const hydrated = openEditorWithHydration(item);
             const name = String(hydrated.full_name || 'Unnamed Member');
@@ -554,7 +573,9 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
             const photoUrl = hydrated.photo_url
               ? resolveMediaUrl(String(hydrated.photo_url))
               : '';
-            const isAlumni = String(item.category || '').toUpperCase() === 'ALUMNI';
+            const catUpper = String(item.category || '').toUpperCase();
+            const isAlumni = catUpper === 'ALUMNI';
+            const isPi = catUpper === 'PI';
 
             return (
               <div
@@ -619,26 +640,38 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
 
                 {/* Bottom Footer */}
                 <div className="flex items-center justify-between gap-2 border-t border-[var(--admin-border)] pt-3">
-                  <button
-                    type="button"
-                    disabled={busyId === id}
-                    onClick={() => void handleToggleAlumni(item)}
-                    title="Click to toggle Active / Alumni status"
-                    className="rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-medium transition-opacity hover:opacity-80 disabled:opacity-50"
-                    style={
-                      isAlumni
-                        ? {
-                            backgroundColor: 'var(--admin-tinted)',
-                            color: 'var(--admin-text-muted)',
-                          }
-                        : {
-                            backgroundColor: 'var(--admin-tertiary-soft)',
-                            color: 'var(--admin-tertiary)',
-                          }
-                    }
-                  >
-                    {isAlumni ? 'Alumni' : 'Active Member'}
-                  </button>
+                  {isPi ? (
+                    <span
+                      className="rounded-md px-2.5 py-0.5 font-mono text-[10.5px] font-semibold"
+                      style={{
+                        backgroundColor: 'var(--admin-secondary-soft)',
+                        color: 'var(--admin-secondary)',
+                      }}
+                    >
+                      Principal Investigator
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busyId === id}
+                      onClick={() => void handleToggleAlumni(item)}
+                      title="Click to toggle Active / Alumni status"
+                      className="rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-medium transition-opacity hover:opacity-80 disabled:opacity-50"
+                      style={
+                        isAlumni
+                          ? {
+                              backgroundColor: 'var(--admin-tinted)',
+                              color: 'var(--admin-text-muted)',
+                            }
+                          : {
+                              backgroundColor: 'var(--admin-tertiary-soft)',
+                              color: 'var(--admin-tertiary)',
+                            }
+                      }
+                    >
+                      {isAlumni ? 'Alumni' : 'Active Member'}
+                    </button>
+                  )}
 
                   <div className="flex items-center gap-1.5">
                     <button
@@ -662,8 +695,116 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
                 </div>
               </div>
             );
-          })}
-        </div>
+          };
+
+          return (
+            <div className="space-y-8">
+              {/* Section 1: Principal Investigator (PI) */}
+              {(roleFilter === 'All' || piMembers.length > 0) && (
+                <section className="space-y-3.5">
+                  <div className="flex items-center justify-between gap-3 border-b border-[var(--admin-border)] pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <UserCheck className="h-4 w-4 text-[var(--admin-secondary)]" />
+                      <h3 className="font-display text-base font-bold text-[var(--admin-text)]">
+                        Principal Investigator (PI)
+                      </h3>
+                      <span className="rounded-full bg-[var(--admin-tinted)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--admin-text-muted)]">
+                        {piMembers.length}
+                      </span>
+                    </div>
+                    {piMembers.length === 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setEditing(createEmptyMember(1, 'PI'))}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--admin-text)] hover:border-[var(--admin-secondary)]"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Add PI Profile</span>
+                      </button>
+                    )}
+                  </div>
+                  {piMembers.length > 0 ? (
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                      {piMembers.map(renderMemberCard)}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[var(--admin-text-muted)]">
+                      No PI record stored in D1 yet (using verified static PI profile on the website).
+                    </p>
+                  )}
+                </section>
+              )}
+
+              {/* Section 2: Current Team Members & Scholars */}
+              {(roleFilter !== 'ALUMNI' || teamMembers.length > 0) && (
+                <section className="space-y-3.5">
+                  <div className="flex items-center justify-between gap-3 border-b border-[var(--admin-border)] pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <Users className="h-4 w-4 text-[var(--admin-tertiary)]" />
+                      <h3 className="font-display text-base font-bold text-[var(--admin-text)]">
+                        Team Members &amp; Scholars
+                      </h3>
+                      <span className="rounded-full bg-[var(--admin-tinted)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--admin-text-muted)]">
+                        {teamMembers.length}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEditing(createEmptyMember(items.length + 1))}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--admin-text)] hover:border-[var(--admin-secondary)]"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add Team Member</span>
+                    </button>
+                  </div>
+                  {teamMembers.length > 0 ? (
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                      {teamMembers.map(renderMemberCard)}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[var(--admin-text-muted)]">
+                      No active team members match the current filter.
+                    </p>
+                  )}
+                </section>
+              )}
+
+              {/* Section 3: Lab Alumni */}
+              {(roleFilter === 'All' || roleFilter === 'ALUMNI' || alumniMembers.length > 0) && (
+                <section className="space-y-3.5">
+                  <div className="flex items-center justify-between gap-3 border-b border-[var(--admin-border)] pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <Award className="h-4 w-4 text-[var(--admin-amber)]" />
+                      <h3 className="font-display text-base font-bold text-[var(--admin-text)]">
+                        Lab Alumni
+                      </h3>
+                      <span className="rounded-full bg-[var(--admin-tinted)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--admin-text-muted)]">
+                        {alumniMembers.length}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEditing(createEmptyMember(items.length + 1, 'ALUMNI'))}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--admin-text)] hover:border-[var(--admin-secondary)]"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add Alumni</span>
+                    </button>
+                  </div>
+                  {alumniMembers.length > 0 ? (
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                      {alumniMembers.map(renderMemberCard)}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[var(--admin-text-muted)]">
+                      No alumni records in D1 yet. Click &ldquo;Add Alumni&rdquo; or &ldquo;Sync Frontend Alumni &amp; Members&rdquo;.
+                    </p>
+                  )}
+                </section>
+              )}
+            </div>
+          );
+        })()
       )}
 
       {/* Add / Edit Member Slide-Over Drawer (All Frontend Sections) */}

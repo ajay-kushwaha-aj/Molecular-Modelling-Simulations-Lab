@@ -116,7 +116,7 @@ export const AdminLoginPage: React.FC = () => {
 
       <div className="w-full max-w-md rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-8 shadow-sm sm:p-9">
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-tinted)] p-2">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--admin-border)] bg-white p-1.5 shadow-sm">
             <img
               src={mmsLabLogo}
               alt="Molecular Modelling & Simulations Lab Logo"
