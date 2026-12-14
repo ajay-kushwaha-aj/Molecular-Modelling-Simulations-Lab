@@ -34,7 +34,7 @@ function createEmptyNotice(): Record<string, unknown> {
     summary: '',
     category: 'Event',
     date_label: String(new Date().getFullYear()),
-    is_featured: 0,
+    is_featured: 1,
     external_url: '',
     internal_route: '',
     expiry_date: '',
@@ -82,43 +82,28 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
     }
   };
 
-  const handleTogglePin = async (item: Record<string, unknown>) => {
+  const handleToggleNew = async (item: Record<string, unknown>) => {
     const id = String(item.id);
-    const willPin = !Boolean(item.is_featured);
+    const nextNew = !Boolean(item.is_featured);
     if (busyId) return;
     setBusyId(id);
     try {
-      // Unpin any other currently pinned notices so only ONE notice is pinned at a time
-      if (willPin) {
-        const othersPinned = items.filter(
-          (row) => String(row.id) !== id && Boolean(row.is_featured)
-        );
-        await Promise.all(
-          othersPinned.map((other) =>
-            upsertAdminEntity('announcements', String(other.id), {
-              ...other,
-              is_featured: 0,
-            })
-          )
-        );
-      }
-
       const saved = await upsertAdminEntity('announcements', id, {
         ...item,
-        is_featured: willPin ? 1 : 0,
+        is_featured: nextNew ? 1 : 0,
       });
 
       onItemsChange(
-        items.map((row) => {
-          if (String(row.id) === id) return saved.item;
-          if (willPin && Boolean(row.is_featured)) return { ...row, is_featured: 0 };
-          return row;
-        })
+        items.map((row) => (String(row.id) === id ? saved.item : row))
       );
       void refreshPublicCms();
-      onNotify(willPin ? 'Pinned notice to top website banner.' : 'Unpinned notice from top banner.');
+      onNotify(
+        nextNew
+          ? 'Marked notice as NEW on Notice Board.'
+          : 'Removed NEW badge from notice.'
+      );
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Failed to update pin status.', 'error');
+      onNotify(err instanceof Error ? err.message : 'Failed to update NEW status.', 'error');
     } finally {
       setBusyId(null);
     }
@@ -130,40 +115,19 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
     setSaving(true);
     try {
       const id = editing.id ? String(editing.id) : null;
-      const willPin = Boolean(editing.is_featured);
-
-      if (willPin) {
-        const othersPinned = items.filter(
-          (row) => String(row.id) !== id && Boolean(row.is_featured)
-        );
-        await Promise.all(
-          othersPinned.map((other) =>
-            upsertAdminEntity('announcements', String(other.id), {
-              ...other,
-              is_featured: 0,
-            })
-          )
-        );
-      }
+      const isNew = Boolean(editing.is_featured);
 
       const payload: Record<string, unknown> = {
         ...editing,
         status: editing.status || 'published',
-        is_featured: willPin ? 1 : 0,
+        is_featured: isNew ? 1 : 0,
       };
       const res = await upsertAdminEntity('announcements', id, payload);
       const savedItem = res.item;
 
       const updatedList = id
-        ? items.map((row) => {
-            if (String(row.id) === id) return savedItem;
-            if (willPin && Boolean(row.is_featured)) return { ...row, is_featured: 0 };
-            return row;
-          })
-        : [
-            savedItem,
-            ...items.map((row) => (willPin && Boolean(row.is_featured) ? { ...row, is_featured: 0 } : row)),
-          ];
+        ? items.map((row) => (String(row.id) === id ? savedItem : row))
+        : [savedItem, ...items];
 
       onItemsChange(updatedList);
       setEditing(null);
@@ -202,7 +166,7 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
             Notices &amp; Alerts
           </h2>
           <p className="mt-0.5 text-[13.5px] text-[var(--admin-text-muted)]">
-            Toggle visibility or pin a notice to display below the website navigation bar.
+            Toggle visibility or mark notices as NEW to highlight them on the website Notice Board.
           </p>
         </div>
 
@@ -271,7 +235,7 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
                           }}
                         >
                           <Pin className="h-3 w-3" />
-                          Pinned to Top
+                          NEW
                         </span>
                       )}
 
@@ -326,10 +290,10 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
                     <button
                       type="button"
                       disabled={isBusy}
-                      onClick={() => void handleTogglePin(item)}
-                      title={isPinned ? 'Unpin from Top Banner' : 'Pin to Top Banner'}
-                      aria-label={isPinned ? 'Unpin from Top Banner' : 'Pin to Top Banner'}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors disabled:opacity-50"
+                      onClick={() => void handleToggleNew(item)}
+                      title={isPinned ? 'Remove NEW badge' : 'Mark as NEW'}
+                      aria-label={isPinned ? 'Remove NEW badge' : 'Mark as NEW'}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 font-mono text-[10.5px] font-semibold transition-colors disabled:opacity-50"
                       style={
                         isPinned
                           ? {
@@ -343,7 +307,8 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
                             }
                       }
                     >
-                      <Pin className="h-3.5 w-3.5" />
+                      <Pin className="h-3 w-3" />
+                      <span>NEW</span>
                     </button>
 
                     <button
@@ -382,7 +347,7 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
       >
         {editing && (
           <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
-            {/* Highlighted Pin to Top Banner card */}
+            {/* Highlighted Mark as NEW card */}
             <div
               className="flex items-center justify-between gap-3 rounded-xl border p-3.5"
               style={{
@@ -395,15 +360,15 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--admin-text)]">
                   <Pin className="h-3.5 w-3.5" style={{ color: 'var(--admin-amber)' }} />
-                  <span>Pin to Top Banner</span>
+                  <span>Mark as &ldquo;NEW&rdquo; Notice</span>
                 </div>
                 <p className="mt-0.5 text-[11.5px] text-[var(--admin-text-muted)]">
-                  Show immediately below the website navbar
+                  Show NEW badge on Home Notice Board &amp; prioritize in Top Banner
                 </p>
               </div>
               <AdminSwitch
                 checked={Boolean(editing.is_featured)}
-                label="Pin to Top Banner"
+                label="Mark as NEW Notice"
                 onChange={(next) => setEditing({ ...editing, is_featured: next ? 1 : 0 })}
               />
             </div>

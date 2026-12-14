@@ -541,6 +541,24 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
       {/* 4. Editorial Spotlight: Latest Publication & Active Grant */}
       <section className="py-20 lg:py-24 border-t border-[var(--border-subtle)]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <div className="max-w-2xl">
+              <span className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[var(--brand-secondary)]">
+                Research Output &amp; Funding
+              </span>
+              <h2 className="mt-2 font-display text-3xl sm:text-4xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">
+                Recent Publication &amp; Active Grant
+              </h2>
+            </div>
+            <Link
+              to="/publications"
+              className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-secondary)]"
+            >
+              <span>All Publications &amp; Grants</span>
+              <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+            </Link>
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Latest Publication Spotlight */}
             <div className="lg:col-span-7 scientific-card rounded-2xl p-7 sm:p-9 flex flex-col justify-between">

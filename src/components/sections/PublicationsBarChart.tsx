@@ -92,9 +92,6 @@ export const PublicationsBarChart: React.FC<PublicationsBarChartProps> = ({
           <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             Citation Analytics
           </span>
-          <span className="font-mono text-[11px] text-[var(--text-muted)]">
-            Source: {SCHOLAR_METRICS.sourceName} · Last updated: {SCHOLAR_METRICS.lastUpdated}
-          </span>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
