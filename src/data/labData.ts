@@ -1241,6 +1241,38 @@ export const PHD_SCHOLARS: Scholar[] = [
       },
     ],
   },
+  {
+    id: 'deblina-sinhababu',
+    name: 'Deblina Sinhababu',
+    role: 'M.Sc. Student (4th Semester, Systems and Computational Biology)',
+    department: 'Department of Systems and Computational Biology',
+    institution: 'University of Hyderabad',
+    topic:
+      'Protein Adsorption on Metal Nanoparticle Surfaces Using All-Atom & ML-CG Molecular Dynamics',
+    researchSummary:
+      'This research investigates the molecular mechanisms of protein adsorption on metal nanoparticle surfaces using a combined all-atom and machine-learning-based coarse-grained (ML-CG) molecular dynamics approach. Because conventional all-atom simulations are computationally limited for large de novo proteins and long interfacial timescales, the project focuses on generating and validating transferable ML-CG force-field parameters using frameworks such as TorchMD-Net and CGnet. By cross-validating coarse-grained models against all-atom simulations across different metal surfaces, the work aims to uncover how surface properties govern de novo protein stability and adsorption behavior, supporting the rational design of bio-nano interfaces and hybrid nanomaterials.',
+    photoUrl: '/team/deblina-sinhababu.jpg',
+    email: '25lcms08@uohyd.ac.in',
+    shortBio:
+      'I am Deblina Sinhababu, a 4th-semester M.Sc. student in the Department of Systems and Computational Biology at the University of Hyderabad, working in the Molecular Modelling and Simulations Laboratory under the supervision of Dr. Moumita Saharay. I completed my B.Sc. in Microbiology from Raja Narendra Lal Khan Women’s College, Medinipur. My academic training and research experience span bioinformatics, computational biology, and machine learning, including work in sequence alignment, evolutionary modeling, biological network analysis, and molecular dynamics simulations. In the laboratory, my focus is on integrating physics-based simulations with AI/ML force-field parameterization to study biomolecular systems at extended timescales. My current work involves developing and validating coarse-grained models alongside all-atom simulations to investigate protein interactions and stability on metallic surfaces.',
+    education: [
+      'M.Sc. in Systems and Computational Biology (4th Semester), University of Hyderabad',
+      'B.Sc. in Microbiology, Raja Narendra Lal Khan Women’s College, Medinipur',
+    ],
+    researchInterests: [
+      'Molecular Dynamics Simulations',
+      'Machine Learning-Based Coarse-Grained (ML-CG) Modeling',
+      'Protein–Nanoparticle Interactions',
+      'De Novo Protein Design and Stability',
+      'Computational Structural Biology',
+    ],
+    academicLinks: [
+      {
+        label: 'LinkedIn',
+        url: 'https://www.linkedin.com/in/deblina-sinhababu-b377b0377',
+      },
+    ],
+  },
 ];
 
 export const ALUMNI_MEMBERS: AlumniMember[] = [
@@ -1256,11 +1288,37 @@ export const ALUMNI_MEMBERS: AlumniMember[] = [
   {
     id: 'shubhashree-barik',
     name: 'Shubhashree Barik',
-    degree: 'Ph.D. Scholar (Alumni)',
-    period: 'Alumni · University of Hyderabad',
-    currentAffiliation: 'University of Hyderabad',
-    role: 'Ph.D. Scholar (Alumni)',
-    topic: 'Production of BioFuel from Biomass using Microbial Enzymes and Nanomaterials',
+    degree: 'Ph.D. in Systems & Computational Biology · Senior Scientist-I',
+    period: 'Alumni · Schrödinger Inc., Hyderabad',
+    currentAffiliation: 'Schrödinger Inc., Hyderabad, India',
+    role: 'Senior Scientist-I',
+    department: 'Scientific and Technology Support Team',
+    institution: 'Schrödinger Inc., Hyderabad, India',
+    photoUrl: '/team/shubhashree-barik.jpg',
+    email: 'shubhashree.barik@schrodinger.com',
+    topic:
+      'Structure-Based Drug Design, Molecular Dynamics, QM/MM & FEP Calculations',
+    researchSummary:
+      'Details of my current projects are proprietary and require internal approval prior to disclosure. I would be happy to share more once the work is published.',
+    shortBio:
+      'Shubhashree Barik is a Senior Scientist-I in the Science and Technology Support team at Schrödinger Inc., in Hyderabad, India. She earned her Ph.D. in Systems and Computational Biology from the School of Life Sciences, University of Hyderabad, under the supervision of Dr. Moumita Saharay. Her doctoral thesis, “Immobilization of Cellulase Enzymes on Carbon Nanotubes for Cost-Effective Biofuel Production using Computer Simulations,” focused on molecular modeling, docking, molecular dynamics simulations, and enzyme engineering techniques. At Schrödinger, she works across structure-based drug design, molecular docking, QM/MM calculations, molecular dynamics simulations, and FEP calculations, supporting academic researchers and global pharmaceutical, animal health, and agrochemical organizations. As one of two team members in India handling queries related to LiveDesign, she guides researchers with Schrödinger’s cloud-based collaborative workspace, which uses relevant experimental data, molecular modeling, and ML models and protocols for drug discovery and materials science projects.',
+    education: [
+      'Ph.D. in Systems and Computational Biology, School of Life Sciences, University of Hyderabad (Thesis: “Immobilization of Cellulase Enzymes on Carbon Nanotubes for Cost-Effective Biofuel Production using Computer Simulations”)',
+    ],
+    researchInterests: [
+      'Structure-Based Drug Design',
+      'Virtual Screening',
+      'Molecular Dynamics',
+      'Mixed-Solvent MD',
+      'Enzyme Engineering',
+      'Computational Chemistry & FEP Calculations',
+    ],
+    academicLinks: [
+      {
+        label: 'LinkedIn',
+        url: 'https://www.linkedin.com/in/shubhabarik/',
+      },
+    ],
   },
   {
     id: 'supriyo-mukherjee',
