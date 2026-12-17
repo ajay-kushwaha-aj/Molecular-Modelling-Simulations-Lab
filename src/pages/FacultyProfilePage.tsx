@@ -24,6 +24,7 @@ import {
   PI_EXPERIENCE,
 } from '../data/labData';
 import { SeoHead } from '../components/common/SeoHead';
+import { GoogleScholarIcon } from '../components/common/GoogleScholarIcon';
 import piPhoto from '../assets/pi-moumita-saharay.jpg';
 
 export const FacultyProfilePage: React.FC = () => {
@@ -152,6 +153,7 @@ export const FacultyProfilePage: React.FC = () => {
                     rel="noopener noreferrer"
                     className="tactile-btn inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 py-2 text-xs sm:text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--brand-secondary)]"
                   >
+                    <GoogleScholarIcon className="h-4 w-4 shrink-0 text-[#4285F4] dark:text-[#60A5FA]" />
                     <span>Google Scholar Profile</span>
                     <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
                   </a>
@@ -410,9 +412,10 @@ export const FacultyProfilePage: React.FC = () => {
             </div>
             <Link
               to="/publications"
-              className="font-mono text-xs font-semibold text-[var(--brand-secondary)] hover:underline"
+              className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--brand-secondary)] hover:underline"
             >
-              View Full Google Scholar Archive →
+              <GoogleScholarIcon className="h-3.5 w-3.5 shrink-0" />
+              <span>View Full Google Scholar Archive →</span>
             </Link>
           </div>
 
@@ -550,8 +553,9 @@ export const FacultyProfilePage: React.FC = () => {
                 href={FACULTY_PROFILE.googleScholarUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-mono text-sm font-medium text-[var(--brand-secondary)] hover:underline"
+                className="inline-flex items-center gap-1.5 font-mono text-sm font-medium text-[var(--brand-secondary)] hover:underline"
               >
+                <GoogleScholarIcon className="h-3.5 w-3.5 shrink-0" />
                 <span>Google Scholar</span>
                 <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
               </a>

@@ -17,6 +17,7 @@ import {
 import type { DashboardPayload, UsageStatsPayload } from '../../lib/cmsApi';
 import type { AdminTabId } from './AdminSidebar';
 import { useCmsData } from '../../context/CmsDataContext';
+import { GoogleScholarIcon } from '../common/GoogleScholarIcon';
 import { AuditLogTable } from '../../pages/admin/AdminMediaAndSettings';
 
 interface AdminOverviewTabProps {
@@ -293,7 +294,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
 
             <div className="flex items-center justify-between gap-3 py-3">
               <div className="flex items-center gap-2.5 text-xs text-[var(--admin-text-secondary)]">
-                <RefreshCw className="h-4 w-4 text-[var(--admin-secondary)]" />
+                <GoogleScholarIcon className="h-4 w-4 text-[var(--admin-secondary)]" />
                 <span>Google Scholar Sync</span>
               </div>
               <span className="font-mono text-[11px] text-[var(--admin-text-muted)]">

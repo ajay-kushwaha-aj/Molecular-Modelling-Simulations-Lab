@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUpRight, BookOpen, ExternalLink, Quote, Search, Sparkles } from 'lucide-react';
+import { ArrowUpRight, ExternalLink, Quote, Search, Sparkles } from 'lucide-react';
 import {
   type PublicationCategory,
 } from '../../data/labData';
 import { useCmsData } from '../../context/CmsDataContext';
+import { GoogleScholarIcon } from '../common/GoogleScholarIcon';
 import { PublicationsBarChart } from './PublicationsBarChart';
 
 type SortMode = 'year' | 'citations';
@@ -367,9 +368,16 @@ export const Publications: React.FC = () => {
                 </p>
 
                 <div className="mt-4 pt-4 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
-                  <span className="font-mono text-xs text-[var(--text-primary)]">
-                    {pub.journal || 'Google Scholar Record'}
-                  </span>
+                  {pub.journal ? (
+                    <span className="font-mono text-xs text-[var(--text-primary)]">
+                      {pub.journal}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--text-primary)]">
+                      <GoogleScholarIcon className="h-3.5 w-3.5 shrink-0 text-[#4285F4] dark:text-[#60A5FA]" />
+                      <span>Google Scholar Record</span>
+                    </span>
+                  )}
 
                   <div className="flex items-center gap-4">
                     {pub.doiUrl && (
@@ -390,8 +398,9 @@ export const Publications: React.FC = () => {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`View ${pub.title} on Google Scholar`}
-                        className="inline-flex items-center gap-1 font-mono text-xs font-medium text-[var(--brand-secondary)] hover:underline"
+                        className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[var(--brand-secondary)] hover:underline"
                       >
+                        <GoogleScholarIcon className="h-3.5 w-3.5 shrink-0" />
                         <span>Google Scholar</span>
                         <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
                       </a>
@@ -425,8 +434,8 @@ export const Publications: React.FC = () => {
         {/* Google Scholar Callout Banner */}
         <div className="mt-10 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] text-[var(--brand-secondary)]">
-              <BookOpen className="h-5 w-5" strokeWidth={1.75} />
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] text-[#4285F4] dark:text-[#60A5FA]">
+              <GoogleScholarIcon className="h-5 w-5" />
             </div>
             <div>
               <h3 className="font-display text-base sm:text-lg font-bold text-[var(--text-primary)]">
@@ -445,6 +454,7 @@ export const Publications: React.FC = () => {
             rel="noopener noreferrer"
             className="tactile-btn shrink-0 inline-flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[var(--bg-surface)] hover:bg-[var(--brand-secondary)] hover:text-white"
           >
+            <GoogleScholarIcon className="h-4 w-4 shrink-0" />
             <span>Open Google Scholar</span>
             <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
           </a>

@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -30,6 +30,7 @@ const MolecularStage = lazy(() =>
 );
 import { RotatingHeroWord } from '../components/common/RotatingHeroWord';
 import { SeoHead } from '../components/common/SeoHead';
+import { GoogleScholarIcon } from '../components/common/GoogleScholarIcon';
 import piPhoto from '../assets/pi-moumita-saharay.jpg';
 
 interface HomePageProps {
@@ -46,9 +47,16 @@ const PILLAR_ICONS: Record<MoleculeType, React.ReactNode> = {
 const METRIC_ICONS = [BookOpen, Award, FlaskConical, Landmark];
 
 export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }) => {
+  const navigate = useNavigate();
   const pageRef = useRef<HTMLDivElement | null>(null);
+  const navTimeoutRef = useRef<number | null>(null);
   const [isTickerPaused, setIsTickerPaused] = useState(false);
   const [showAllAnnouncements, setShowAllAnnouncements] = useState(false);
+  const [exploreClickEffect, setExploreClickEffect] = useState<{
+    id: number;
+    x: number;
+    y: number;
+  } | null>(null);
   const {
     labIdentity: LAB_IDENTITY,
     heroMetrics: HERO_METRICS,
@@ -96,6 +104,53 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
 
     return () => ctx.revert();
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (navTimeoutRef.current !== null) {
+        window.clearTimeout(navTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const preloadResearchPage = () => {
+    void import('./ResearchPage');
+  };
+
+  const handleExploreResearchClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (
+      e.defaultPrevented ||
+      e.button !== 0 ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.shiftKey ||
+      e.altKey
+    ) {
+      return;
+    }
+
+    preloadResearchPage();
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
+    e.preventDefault();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const hasPointerCoords = e.clientX !== 0 || e.clientY !== 0;
+    const x = hasPointerCoords ? e.clientX - rect.left : rect.width / 2;
+    const y = hasPointerCoords ? e.clientY - rect.top : rect.height / 2;
+
+    setExploreClickEffect({ id: Date.now(), x, y });
+
+    if (navTimeoutRef.current !== null) {
+      window.clearTimeout(navTimeoutRef.current);
+    }
+    navTimeoutRef.current = window.setTimeout(() => {
+      setExploreClickEffect(null);
+      navigate('/research');
+    }, 190);
+  };
 
   const handlePreviewModel = (model: MoleculeType) => {
     onSelectModel(model);
@@ -168,20 +223,49 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
                 biomineralization in living systems.
               </p>
 
-              <div className="flex flex-wrap items-center gap-4 pt-2">
+              <div className="flex flex-wrap items-center gap-6 pt-2">
                 <Link
                   to="/research"
-                  className="inline-flex items-center gap-2.5 rounded-xl bg-[#0C4A6E] dark:bg-[#38BDF8] px-7 py-3.5 text-[15px] font-semibold text-white dark:text-[#06131F] shadow-md shadow-[#0C4A6E]/20 hover:bg-[#083854] dark:hover:bg-[#7DD3FC] hover:-translate-y-0.5 transition-all"
+                  onPointerEnter={preloadResearchPage}
+                  onFocus={preloadResearchPage}
+                  onClick={handleExploreResearchClick}
+                  className={`group relative overflow-hidden inline-flex items-center gap-2.5 rounded-xl bg-[#0C4A6E] dark:bg-[#38BDF8] px-7 py-3.5 text-[15px] font-semibold text-white dark:text-[#06131F] shadow-md shadow-[#0C4A6E]/20 hover:bg-[#083854] dark:hover:bg-[#7DD3FC] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.96] active:shadow-sm transition-all duration-150 select-none ${
+                    exploreClickEffect
+                      ? 'scale-[0.96] translate-y-0 shadow-sm ring-2 ring-[#0284C7]/55 dark:ring-[#7DD3FC]/65 ring-offset-2 ring-offset-[var(--bg-page)]'
+                      : ''
+                  }`}
                 >
-                  <span>Explore Research</span>
-                  <ArrowRight className="h-4 w-4" strokeWidth={2} />
+                  {exploreClickEffect && (
+                    <span
+                      key={exploreClickEffect.id}
+                      aria-hidden="true"
+                      style={{
+                        left: `${exploreClickEffect.x}px`,
+                        top: `${exploreClickEffect.y}px`,
+                      }}
+                      className="hero-cta-ripple pointer-events-none absolute h-28 w-28 rounded-full bg-white/35 dark:bg-[#06131F]/25"
+                    />
+                  )}
+                  <span className="relative z-10">Explore Research</span>
+                  <ArrowRight
+                    className={`relative z-10 h-4 w-4 transition-transform duration-150 ${
+                      exploreClickEffect ? 'translate-x-1' : 'group-hover:translate-x-0.5'
+                    }`}
+                    strokeWidth={2}
+                  />
                 </Link>
 
                 <Link
                   to="/publications"
-                  className="inline-flex items-center gap-2 rounded-xl bg-white dark:bg-[#0C2134] border border-[#0C4A6E]/25 dark:border-[#38BDF8]/30 px-7 py-3.5 text-[15px] font-semibold text-[#0A2540] dark:text-[#F0F9FF] hover:border-[#0284C7] hover:text-[#0284C7] hover:-translate-y-0.5 transition-all"
+                  className="group inline-flex items-center gap-1 py-2 text-[13.5px] sm:text-sm font-medium text-[#47627A] dark:text-[#93B4CE] hover:text-[#0C4A6E] dark:hover:text-[#F0F9FF] active:scale-[0.97] transition-all duration-150"
                 >
-                  <span>Selected Publications</span>
+                  <span className="border-b border-transparent group-hover:border-[#0C4A6E]/35 dark:group-hover:border-[#F0F9FF]/40 pb-0.5 transition-colors duration-150">
+                    Selected Publications
+                  </span>
+                  <ArrowUpRight
+                    className="h-3.5 w-3.5 opacity-65 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-150"
+                    strokeWidth={1.75}
+                  />
                 </Link>
               </div>
 
@@ -608,8 +692,9 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
                     href={pub.doiUrl ?? pub.scholarUrl ?? LAB_IDENTITY.googleScholarUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--brand-secondary)]"
+                    className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--brand-secondary)]"
                   >
+                    {!pub.doiUrl && <GoogleScholarIcon className="h-3.5 w-3.5 shrink-0" />}
                     <span>{pub.doiUrl ? 'Read Paper' : 'Google Scholar'}</span>
                     <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
                   </a>

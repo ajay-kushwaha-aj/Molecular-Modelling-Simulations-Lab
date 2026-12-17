@@ -28,6 +28,7 @@ import { useCmsData } from '../context/CmsDataContext';
 import { PageHeader } from '../components/common/PageHeader';
 import { SeoHead } from '../components/common/SeoHead';
 import { SocialLinks } from '../components/common/SocialLinks';
+import { GoogleScholarIcon } from '../components/common/GoogleScholarIcon';
 import piPhoto from '../assets/pi-moumita-saharay.jpg';
 
 type TeamTab = 'leader' | 'members';
@@ -59,11 +60,7 @@ function getAcademicLinkMeta(label: string): {
   if (normalized.includes('scholar')) {
     return {
       brandColor: '#4285F4',
-      icon: (
-        <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5" aria-hidden="true">
-          <path d="M12 24a7 7 0 1 1 0-14 7 7 0 0 1 0 14zm0-24L0 9.5l4.838 3.94A8 8 0 0 1 12 9a8 8 0 0 1 7.162 4.44L24 9.5z" />
-        </svg>
-      ),
+      icon: <GoogleScholarIcon className="h-5 w-5" />,
     };
   }
   return {

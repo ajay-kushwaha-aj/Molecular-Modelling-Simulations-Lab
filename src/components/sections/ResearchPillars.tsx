@@ -22,6 +22,7 @@ import {
   type MoleculeType,
 } from '../../data/labData';
 import { useCmsData } from '../../context/CmsDataContext';
+import { GoogleScholarIcon } from '../common/GoogleScholarIcon';
 import { SectionHeader } from '../common/SectionHeader';
 
 interface ResearchPillarsProps {
@@ -478,6 +479,7 @@ export const ResearchPillars: React.FC<ResearchPillarsProps> = ({
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--text-muted)] hover:text-[var(--brand-secondary)]"
                             >
+                              <GoogleScholarIcon className="h-3 w-3 shrink-0" />
                               <span>Scholar</span>
                               <ArrowUpRight className="h-3 w-3" strokeWidth={1.75} />
                             </a>

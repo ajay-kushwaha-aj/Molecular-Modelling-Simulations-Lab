@@ -135,6 +135,21 @@
   }
 }
 
+@keyframes hero-cta-ripple {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.6);
+    opacity: 0;
+  }
+}
+
+.hero-cta-ripple {
+  animation: hero-cta-ripple 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 /* Subtle scientific dot matrix background */
 .bg-scientific-grid {
   background-image: radial-gradient(var(--border-subtle) 1px, transparent 1px);
