@@ -177,6 +177,7 @@ export interface LabNotification {
   isNew?: boolean;
   to?: string;
   externalUrl?: string;
+  documentUrl?: string;
 }
 
 export type ActivityCategory =

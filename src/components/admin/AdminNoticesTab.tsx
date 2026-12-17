@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import { Clock, ExternalLink, Link2, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Clock, ExternalLink, FileText, Link2, Pencil, Plus, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import {
   deleteAdminEntity,
+  resolveMediaUrl,
   triggerWorkflowAction,
+  uploadMediaAdmin,
   upsertAdminEntity,
 } from '../../lib/cmsApi';
+import { compressImageIfNeeded } from '../../utils/imageCompress';
 import { useCmsData } from '../../context/CmsDataContext';
 import { AdminSlideDrawer } from './AdminSlideDrawer';
 import { AdminConfirmModal } from './AdminConfirmModal';
@@ -37,6 +40,7 @@ function createEmptyNotice(): Record<string, unknown> {
     is_featured: 1,
     external_url: '',
     internal_route: '',
+    document_url: '',
     publish_date: '',
     expiry_date: '',
     status: 'published',
@@ -46,7 +50,13 @@ function createEmptyNotice(): Record<string, unknown> {
 function toLocalDatetimeInput(raw: unknown): string {
   const str = String(raw ?? '').trim();
   if (!str) return '';
-  const d = new Date(str);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+    return `${str}T23:59`;
+  }
+  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(str)
+    ? `${str.replace(' ', 'T')}Z`
+    : str;
+  const d = new Date(normalized);
   if (Number.isNaN(d.getTime())) return str.slice(0, 16);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
@@ -78,6 +88,7 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
   const { refresh: refreshPublicCms } = useCmsData();
   const [editing, setEditing] = useState<Record<string, unknown> | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingFile, setUploadingFile] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Record<string, unknown> | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -132,6 +143,29 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
       onNotify(err instanceof Error ? err.message : 'Failed to update NEW status.', 'error');
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const handleAttachmentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawFile = e.target.files?.[0];
+    if (!rawFile || !editing) return;
+    setUploadingFile(true);
+    try {
+      const fileToUpload = await compressImageIfNeeded(rawFile);
+      const res = await uploadMediaAdmin(
+        fileToUpload,
+        'notices',
+        String(editing.title || fileToUpload.name),
+        ''
+      );
+      const url = String(res.item.public_url || '');
+      setEditing((prev) => (prev ? { ...prev, document_url: url } : prev));
+      onNotify(`Attached "${fileToUpload.name}" to notice.`);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Failed to upload file.', 'error');
+    } finally {
+      setUploadingFile(false);
+      e.target.value = '';
     }
   };
 
@@ -244,6 +278,7 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
               const isVisible = String(item.status || 'published') === 'published';
               const isPinned = Boolean(item.is_featured);
               const hasLink = Boolean(item.external_url || item.internal_route);
+              const hasDocument = Boolean(item.document_url);
               const isBusy = busyId === id;
 
               return (
@@ -317,6 +352,14 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
                           ) : (
                             <Link2 className="h-3.5 w-3.5" />
                           )}
+                        </span>
+                      )}
+                      {hasDocument && (
+                        <span
+                          title="Attached File"
+                          className="inline-flex shrink-0 items-center text-[var(--admin-tertiary)]"
+                        >
+                          <FileText className="h-3.5 w-3.5" />
                         </span>
                       )}
                     </div>
@@ -528,14 +571,70 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
               </div>
             </div>
 
+            <div className="space-y-2">
+              <label className="block text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                Attachment File (Optional — PDF, JPEG, PNG, WebP)
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-dashed border-[var(--admin-border-strong)] bg-[var(--admin-tinted)]/40 px-3.5 py-2 text-xs font-semibold text-[var(--admin-primary)] transition-colors hover:border-[var(--admin-secondary)] hover:bg-[var(--admin-hover)]">
+                  <Upload className="h-3.5 w-3.5 shrink-0" />
+                  <span>{uploadingFile ? 'Uploading…' : 'Upload File'}</span>
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png,.webp"
+                    onChange={(e) => void handleAttachmentUpload(e)}
+                    disabled={uploadingFile}
+                    className="sr-only"
+                  />
+                </label>
+
+                {Boolean(editing.document_url) && (
+                  <div className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2.5 py-1.5 text-xs">
+                    <a
+                      href={resolveMediaUrl(String(editing.document_url))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[var(--admin-secondary)] hover:underline"
+                    >
+                      <FileText className="h-3.5 w-3.5" />
+                      <span>Preview File</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setEditing({ ...editing, document_url: '' })}
+                      title="Remove attachment"
+                      aria-label="Remove attachment"
+                      className="rounded p-0.5 text-[var(--admin-text-muted)] hover:text-rose-500"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+              <input
+                type="text"
+                value={String(editing.document_url || '')}
+                onChange={(e) => setEditing({ ...editing, document_url: e.target.value })}
+                placeholder="Or paste an uploaded file / PDF URL..."
+                className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13px] text-[var(--admin-text)] placeholder:text-[var(--admin-text-muted)] focus:border-[var(--admin-secondary)] focus:outline-none"
+              />
+            </div>
+
             <div>
-              <label className="mb-1 block text-[12px] font-medium text-[var(--admin-text-secondary)]">
-                Expiry Date (Optional — auto-hides after date)
+              <label className="mb-1 flex items-center gap-1.5 text-[12px] font-medium text-[var(--admin-text-secondary)]">
+                <Clock className="h-3.5 w-3.5 text-[var(--admin-secondary)]" />
+                <span>Expiry Date &amp; Time (Optional — auto-hides after expiry)</span>
               </label>
               <input
-                type="date"
-                value={String(editing.expiry_date || '').slice(0, 10)}
-                onChange={(e) => setEditing({ ...editing, expiry_date: e.target.value })}
+                type="datetime-local"
+                value={toLocalDatetimeInput(editing.expiry_date)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setEditing({
+                    ...editing,
+                    expiry_date: val ? new Date(val).toISOString() : '',
+                  });
+                }}
                 className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 text-[13.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
               />
             </div>

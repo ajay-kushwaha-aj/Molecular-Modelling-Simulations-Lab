@@ -27,7 +27,7 @@ import {
   type ScholarMetrics,
   type SocialLinkItem,
 } from '../data/labData';
-import { API_BASE, fetchPublicBootstrap } from '../lib/cmsApi';
+import { API_BASE, fetchPublicBootstrap, resolveMediaUrl } from '../lib/cmsApi';
 
 export interface CmsState {
   source: 'static-fallback' | 'cloudflare-d1';
@@ -231,16 +231,59 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
         const LEGACY_SEEDED_PUB_NOTIFS = new Set(['notif-2026-bbrc', 'notif-2026-jpcc']);
 
-        const formatNoticeDate = (raw: unknown): string | undefined => {
-          if (!raw) return undefined;
+        const parseNoticeTimestamp = (raw: unknown): { date: Date; hasTime: boolean } | null => {
+          if (!raw) return null;
           const str = String(raw).trim();
-          if (!str) return undefined;
-          const parsed = new Date(str.includes('T') ? str : `${str}T00:00:00Z`);
-          if (Number.isNaN(parsed.getTime())) return str;
-          return parsed.toLocaleDateString('en-IN', {
+          if (!str) return null;
+
+          if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+            const parsed = new Date(`${str}T00:00:00Z`);
+            return Number.isNaN(parsed.getTime()) ? null : { date: parsed, hasTime: false };
+          }
+
+          const isoCandidate = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(str)
+            ? `${str.replace(' ', 'T')}Z`
+            : str;
+          const parsed = new Date(isoCandidate);
+          if (Number.isNaN(parsed.getTime())) return null;
+          return { date: parsed, hasTime: true };
+        };
+
+        const formatNoticeDateOnly = (raw: unknown): string | undefined => {
+          if (!raw) return undefined;
+          const parsed = parseNoticeTimestamp(raw);
+          if (!parsed) {
+            const fallback = String(raw).trim();
+            return fallback ? fallback.replace(/\s+\d{2}:\d{2}(:\d{2})?$/, '') : undefined;
+          }
+          return parsed.date.toLocaleDateString('en-IN', {
             day: '2-digit',
             month: 'short',
             year: 'numeric',
+          });
+        };
+
+        const formatNoticeExpiryDateTime = (raw: unknown): string | undefined => {
+          if (!raw) return undefined;
+          const parsed = parseNoticeTimestamp(raw);
+          if (!parsed) return String(raw).trim() || undefined;
+
+          if (!parsed.hasTime) {
+            const datePart = parsed.date.toLocaleDateString('en-IN', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+            });
+            return `${datePart}, 11:59 pm`;
+          }
+
+          return parsed.date.toLocaleString('en-IN', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true,
           });
         };
 
@@ -251,12 +294,13 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
               id: String(a.id),
               tag: String(a.category || 'General Notice').trim() || 'General Notice',
               dateLabel: String(a.date_label || ''),
-              publishedAt: formatNoticeDate(a.publish_date || a.published_at || a.created_at),
-              expiryDate: formatNoticeDate(a.expiry_date),
+              publishedAt: formatNoticeDateOnly(a.publish_date || a.published_at || a.created_at),
+              expiryDate: formatNoticeExpiryDateTime(a.expiry_date),
               title: String(a.title),
               summary: String(a.summary),
               isNew: Boolean(a.is_featured),
               externalUrl: a.external_url ? String(a.external_url) : undefined,
+              documentUrl: a.document_url ? resolveMediaUrl(String(a.document_url)) : undefined,
               to: a.internal_route ? String(a.internal_route) : undefined,
             }))
             .sort((a, b) => Number(b.isNew) - Number(a.isNew))

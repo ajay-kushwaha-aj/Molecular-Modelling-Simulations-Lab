@@ -839,19 +839,34 @@ export async function handleMediaUpload(
   const altText = sanitizeText(formData.get('alt_text') || '', 250);
   const caption = sanitizeText(formData.get('caption') || '', 500);
 
-  if (!env.MEDIA_BUCKET) {
-    return errorResponse('R2 media storage is not configured on this deployment', 503, corsHeaders);
-  }
-
-  await env.MEDIA_BUCKET.put(r2Key, arrayBuf, {
-    httpMetadata: {
-      contentType: uploaded.type,
-      cacheControl: 'public, max-age=31536000, immutable',
-    },
-  });
-
   const mediaId = `media-${crypto.randomUUID().slice(0, 12)}`;
   const publicUrl = `/api/media/${encodeURIComponent(r2Key)}`;
+  let storedPublicUrl = publicUrl;
+
+  if (env.MEDIA_BUCKET) {
+    await env.MEDIA_BUCKET.put(r2Key, arrayBuf, {
+      httpMetadata: {
+        contentType: uploaded.type,
+        cacheControl: 'public, max-age=31536000, immutable',
+      },
+    });
+  } else {
+    const MAX_D1_FALLBACK_BYTES = 650 * 1024;
+    if (uploaded.size > MAX_D1_FALLBACK_BYTES) {
+      return errorResponse(
+        'R2 storage is not enabled; file size must be 650 KB or less.',
+        413,
+        corsHeaders
+      );
+    }
+    const bytes = new Uint8Array(arrayBuf);
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+    storedPublicUrl = `data:${uploaded.type};base64,${btoa(binary)}`;
+  }
 
   await env.DB.prepare(
     `INSERT INTO media_assets (id, r2_key, filename, mime_type, size_bytes, folder, alt_text, caption, public_url, uploaded_by)
@@ -866,7 +881,7 @@ export async function handleMediaUpload(
       folder,
       altText,
       caption,
-      publicUrl,
+      storedPublicUrl,
       user.email
     )
     .run();
@@ -878,7 +893,11 @@ export async function handleMediaUpload(
   });
 
   const saved = await env.DB.prepare('SELECT * FROM media_assets WHERE id = ?').bind(mediaId).first();
-  return jsonResponse({ item: saved }, 201, corsHeaders);
+  return jsonResponse(
+    { item: saved ? { ...saved, public_url: publicUrl } : { id: mediaId, public_url: publicUrl } },
+    201,
+    corsHeaders
+  );
 }
 
 export async function handleBackupExport(

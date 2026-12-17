@@ -12,6 +12,8 @@ import {
   BookOpen,
   Calendar,
   Droplets,
+  ExternalLink,
+  FileText,
   FlaskConical,
   GraduationCap,
   Landmark,
@@ -425,16 +427,10 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
           return (
             <article
               key={`${item.id}-${idx}`}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/70 p-4 sm:p-5"
+              className="group relative rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/65 dark:bg-[#081A2B] p-4 sm:p-5 shadow-sm transition-all duration-200 hover:border-[var(--brand-secondary)] hover:bg-[var(--bg-surface)] dark:hover:bg-[#102B44] hover:shadow-md"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 mb-2.5">
                 <div className="inline-flex flex-wrap items-center gap-2">
-                  {item.isNew && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
-                      <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-                      <span>NEW</span>
-                    </span>
-                  )}
                   <span className="text-[var(--brand-secondary)]">
                     <NotifIcon className="h-4 w-4" strokeWidth={2} />
                   </span>
@@ -444,48 +440,71 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
                     {item.tag}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[var(--text-muted)]">
-                  {item.publishedAt ? (
-                    <span>Published: {item.publishedAt}</span>
-                  ) : item.dateLabel ? (
-                    <span>{item.dateLabel}</span>
-                  ) : null}
+                <div className="flex flex-wrap items-center justify-end gap-2 font-mono text-[11px] text-[var(--text-muted)]">
                   {item.expiryDate && (
                     <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[10px]">
                       Valid till: {item.expiryDate}
                     </span>
                   )}
+                  {item.isNew && (
+                    <span className="notice-new-blink inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
+                      <span className="relative flex h-2 w-2 items-center justify-center">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white/80" />
+                        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-white" />
+                      </span>
+                      <span>NEW</span>
+                    </span>
+                  )}
+                  {item.publishedAt ? (
+                    <span>Published: {item.publishedAt}</span>
+                  ) : item.dateLabel ? (
+                    <span>{item.dateLabel}</span>
+                  ) : null}
                 </div>
               </div>
 
-              <h3 className="font-display text-base sm:text-lg font-bold text-[var(--text-primary)] leading-snug">
+              <h3 className="font-display text-base sm:text-lg font-bold text-[var(--text-primary)] group-hover:text-[var(--brand-primary)] dark:group-hover:text-[#7DD3FC] transition-colors leading-snug">
                 {item.title}
               </h3>
               <p className="mt-1.5 text-sm text-[var(--text-muted)] leading-relaxed">
                 {item.summary}
               </p>
 
-              {(item.externalUrl || item.to) && (
-                <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)]/70">
-                  {item.externalUrl ? (
+              {(item.documentUrl || item.externalUrl || item.to) && (
+                <div className="mt-2.5 pt-2.5 border-t border-[var(--border-subtle)]/70 flex flex-wrap items-center gap-2">
+                  {item.documentUrl && (
+                    <a
+                      href={item.documentUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--brand-primary)] hover:border-[var(--brand-secondary)] hover:text-[var(--brand-secondary)] transition-colors"
+                    >
+                      <FileText className="h-3 w-3 shrink-0" strokeWidth={1.9} />
+                      <span>Open File</span>
+                      <ArrowUpRight className="h-3 w-3 shrink-0" strokeWidth={1.75} />
+                    </a>
+                  )}
+                  {item.externalUrl && (
                     <a
                       href={item.externalUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--brand-secondary)] hover:underline"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--brand-secondary)] hover:border-[var(--brand-secondary)] transition-colors"
                     >
-                      <span>Open Notice</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      <ExternalLink className="h-3 w-3 shrink-0" strokeWidth={1.9} />
+                      <span>Open Link</span>
+                      <ArrowUpRight className="h-3 w-3 shrink-0" strokeWidth={1.75} />
                     </a>
-                  ) : item.to ? (
+                  )}
+                  {item.to && (
                     <Link
                       to={item.to}
-                      className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-secondary)]"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--brand-primary)] hover:border-[var(--brand-secondary)] hover:text-[var(--brand-secondary)] transition-colors"
                     >
                       <span>View Details</span>
-                      <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      <ArrowRight className="h-3 w-3 shrink-0" strokeWidth={1.75} />
                     </Link>
-                  ) : null}
+                  )}
                 </div>
               )}
             </article>
@@ -554,12 +573,16 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
                     No active announcements at the moment.
                   </div>
                 ) : (
-                  <div className="notice-ticker-viewport relative h-[360px] sm:h-[400px] overflow-hidden px-4 sm:px-6">
+                  <div className="notice-ticker-viewport relative h-[380px] sm:h-[420px] overflow-hidden px-4 sm:px-6 pt-4">
                     <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-6 bg-gradient-to-b from-[var(--bg-surface)] to-transparent" />
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-8 bg-gradient-to-t from-[var(--bg-surface)] to-transparent" />
 
                     <div
-                      className={visibleAnnouncements.length > 1 ? 'notice-ticker-track space-y-3 py-4' : 'space-y-3 py-4'}
+                      className={
+                        visibleAnnouncements.length > 1
+                          ? 'notice-ticker-track flex flex-col gap-4 pb-4'
+                          : 'flex flex-col gap-4 pb-4'
+                      }
                       style={
                         visibleAnnouncements.length > 1
                           ? ({
@@ -609,7 +632,7 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
                       Close ✕
                     </button>
                   </div>
-                  <div className="overflow-y-auto p-6 space-y-3">
+                  <div className="overflow-y-auto p-6 space-y-4">
                     {visibleAnnouncements.map((item, idx) => renderNoticeCard(item, idx))}
                   </div>
                 </div>

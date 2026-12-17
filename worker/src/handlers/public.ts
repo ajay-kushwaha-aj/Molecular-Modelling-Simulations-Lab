@@ -34,7 +34,7 @@ export async function handlePublicBootstrap(
     env.DB.prepare("SELECT * FROM people WHERE status = 'published' ORDER BY display_order ASC, full_name ASC").all<Record<string, unknown>>(),
     env.DB.prepare("SELECT * FROM projects WHERE status = 'published' ORDER BY display_order ASC").all<Record<string, unknown>>(),
     env.DB.prepare(
-      "SELECT * FROM announcements WHERE ((status = 'published' AND (publish_date IS NULL OR publish_date = '' OR datetime(publish_date) <= datetime('now'))) OR (status = 'draft' AND publish_date IS NOT NULL AND publish_date != '' AND datetime(publish_date) <= datetime('now'))) AND (expiry_date IS NULL OR expiry_date = '' OR expiry_date >= date('now')) ORDER BY is_featured DESC, created_at DESC"
+      "SELECT * FROM announcements WHERE ((status = 'published' AND (publish_date IS NULL OR publish_date = '' OR datetime(publish_date) <= datetime('now'))) OR (status = 'draft' AND publish_date IS NOT NULL AND publish_date != '' AND datetime(publish_date) <= datetime('now'))) AND (expiry_date IS NULL OR expiry_date = '' OR (length(trim(expiry_date)) = 10 AND expiry_date >= date('now')) OR (length(trim(expiry_date)) > 10 AND datetime(expiry_date) > datetime('now'))) ORDER BY is_featured DESC, created_at DESC"
     ).all<Record<string, unknown>>(),
     env.DB.prepare(
       "SELECT * FROM activities WHERE status = 'published' ORDER BY is_featured DESC, display_order ASC, created_at DESC"
@@ -148,22 +148,52 @@ export async function handleServeMedia(
   env: Env,
   corsHeaders: Record<string, string>
 ): Promise<Response> {
-  if (!env.MEDIA_BUCKET) {
-    return errorResponse('Media storage not configured', 404, corsHeaders);
-  }
-  const object = await env.MEDIA_BUCKET.get(r2Key);
-  if (!object) {
-    return errorResponse('Media asset not found', 404, corsHeaders);
+  if (env.MEDIA_BUCKET) {
+    const object = await env.MEDIA_BUCKET.get(r2Key);
+    if (object) {
+      const contentType = object.httpMetadata?.contentType || 'application/octet-stream';
+      const headers = new Headers(corsHeaders);
+      headers.set('Content-Type', contentType);
+      headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+      if (object.httpEtag) {
+        headers.set('ETag', object.httpEtag);
+      }
+      headers.set('X-Content-Type-Options', 'nosniff');
+      if (!contentType.includes('pdf')) {
+        headers.set('Content-Security-Policy', "default-src 'none'; sandbox");
+      }
+      return new Response(object.body, { status: 200, headers });
+    }
   }
 
-  const headers = new Headers(corsHeaders);
-  headers.set('Content-Type', object.httpMetadata?.contentType || 'application/octet-stream');
-  headers.set('Cache-Control', 'public, max-age=31536000, immutable');
-  if (object.httpEtag) {
-    headers.set('ETag', object.httpEtag);
-  }
-  headers.set('X-Content-Type-Options', 'nosniff');
-  headers.set('Content-Security-Policy', "default-src 'none'; sandbox");
+  const row = await env.DB.prepare(
+    'SELECT mime_type, public_url, filename FROM media_assets WHERE r2_key = ? LIMIT 1'
+  )
+    .bind(r2Key)
+    .first<{ mime_type: string; public_url: string; filename: string }>();
 
-  return new Response(object.body, { status: 200, headers });
+  if (row && typeof row.public_url === 'string' && row.public_url.startsWith('data:')) {
+    const commaIdx = row.public_url.indexOf(',');
+    if (commaIdx > 0) {
+      const base64 = row.public_url.slice(commaIdx + 1);
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      const contentType = row.mime_type || 'application/octet-stream';
+      const safeFilename = (row.filename || 'attachment').replace(/["\r\n]/g, '');
+      const headers = new Headers(corsHeaders);
+      headers.set('Content-Type', contentType);
+      headers.set('Content-Disposition', `inline; filename="${safeFilename}"`);
+      headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+      headers.set('X-Content-Type-Options', 'nosniff');
+      if (!contentType.includes('pdf')) {
+        headers.set('Content-Security-Policy', "default-src 'none'; sandbox");
+      }
+      return new Response(bytes, { status: 200, headers });
+    }
+  }
+
+  return errorResponse('Media asset not found', 404, corsHeaders);
 }
