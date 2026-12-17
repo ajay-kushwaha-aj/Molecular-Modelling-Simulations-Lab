@@ -23,6 +23,10 @@ export const SmoothScrollManager: React.FC = () => {
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
       touchMultiplier: 1.5,
+      prevent: (node) =>
+        node.getAttribute('role') === 'dialog' ||
+        node.hasAttribute('data-lenis-prevent') ||
+        document.body.style.overflow === 'hidden',
     });
     lenisRef.current = lenis;
 

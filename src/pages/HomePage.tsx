@@ -115,6 +115,23 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
     };
   }, []);
 
+  useEffect(() => {
+    if (!showAllAnnouncements) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowAllAnnouncements(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [showAllAnnouncements]);
+
   const preloadResearchPage = () => {
     void import('./ResearchPage');
   };
@@ -604,6 +621,7 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="all-announcements-title"
+                data-lenis-prevent
                 className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 py-6 backdrop-blur-sm"
                 onClick={() => setShowAllAnnouncements(false)}
               >
@@ -632,7 +650,10 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
                       Close ✕
                     </button>
                   </div>
-                  <div className="overflow-y-auto p-6 space-y-4">
+                  <div
+                    data-lenis-prevent
+                    className="overflow-y-auto overscroll-contain p-6 space-y-4"
+                  >
                     {visibleAnnouncements.map((item, idx) => renderNoticeCard(item, idx))}
                   </div>
                 </div>

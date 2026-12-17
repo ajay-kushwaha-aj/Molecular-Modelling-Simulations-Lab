@@ -514,6 +514,7 @@ export const Publications: React.FC = () => {
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="pub-abstract-title"
+                data-lenis-prevent
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -558,7 +559,10 @@ export const Publications: React.FC = () => {
                   </div>
 
                   {/* Scrollable Abstract Content */}
-                  <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+                  <div
+                    data-lenis-prevent
+                    className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-6 py-5"
+                  >
                     <div className="space-y-2">
                       <h3
                         id="pub-abstract-title"
