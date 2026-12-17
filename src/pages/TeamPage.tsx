@@ -657,7 +657,7 @@ export const TeamPage: React.FC = () => {
                     )}
 
                     <div className="space-y-2">
-                      <span className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-band)] px-3 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--brand-tertiary)]">
+                      <span className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-band)] px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--brand-tertiary)]">
                         {selectedMember.role}
                       </span>
                       <h2 className="font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">

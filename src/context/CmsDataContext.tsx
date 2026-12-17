@@ -150,7 +150,41 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
           return [];
         };
 
+        const staticMembersByKey = new Map<string, Scholar>();
+        for (const s of PHD_SCHOLARS) {
+          staticMembersByKey.set(s.id.toLowerCase(), s);
+          staticMembersByKey.set(s.name.trim().toLowerCase(), s);
+        }
+        for (const a of ALUMNI_MEMBERS) {
+          const alumId = (a.id || a.name.toLowerCase().replace(/\s+/g, '-')).toLowerCase();
+          const alumAsScholar: Scholar = {
+            id: alumId,
+            name: a.name,
+            role: a.role || a.degree,
+            topic: a.topic || a.degree,
+            researchSummary: a.researchSummary,
+            photoUrl: a.photoUrl,
+            email: a.email,
+            department: a.department,
+            institution: a.institution || a.currentAffiliation,
+            officeRoom: a.period,
+            labRoom: a.labRoom,
+            shortBio: a.shortBio,
+            researchInterests: a.researchInterests,
+            education: a.education,
+            academicLinks: a.academicLinks,
+          };
+          staticMembersByKey.set(alumId, alumAsScholar);
+          staticMembersByKey.set(a.name.trim().toLowerCase(), alumAsScholar);
+        }
+
         const mapPersonToScholar = (p: Record<string, unknown>): Scholar => {
+          const idStr = String(p.id || '');
+          const nameStr = String(p.full_name || '');
+          const staticFallback =
+            staticMembersByKey.get(idStr.toLowerCase()) ||
+            staticMembersByKey.get(nameStr.trim().toLowerCase());
+
           const academicLinks: Array<{ label: string; url: string }> = [];
           if (p.orcid_url) academicLinks.push({ label: 'ORCID', url: String(p.orcid_url) });
           if (p.google_scholar_url)
@@ -166,23 +200,29 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
           >(p.education_json);
           const detailedBioParas = parseFlexibleList<string>(p.detailed_bio_json);
 
+          const rawPhoto = p.photo_url ? resolveMediaUrl(String(p.photo_url)) : '';
+
           return {
-            id: String(p.id),
-            name: String(p.full_name),
-            role: String(p.role_title),
-            topic: String(p.research_topic || p.short_bio || ''),
+            id: idStr,
+            name: nameStr,
+            role: String(p.role_title || staticFallback?.role || ''),
+            topic: String(p.research_topic || p.short_bio || staticFallback?.topic || ''),
             researchSummary:
-              detailedBioParas.length > 0 ? detailedBioParas.join('\n\n') : undefined,
-            photoUrl: p.photo_url ? String(p.photo_url) : undefined,
-            email: p.email ? String(p.email) : undefined,
-            department: p.department ? String(p.department) : undefined,
-            institution: p.institution ? String(p.institution) : undefined,
-            officeRoom: p.office_room ? String(p.office_room) : undefined,
-            labRoom: p.lab_room ? String(p.lab_room) : undefined,
-            shortBio: p.short_bio ? String(p.short_bio) : undefined,
-            researchInterests: interests.length > 0 ? interests : undefined,
-            education: education.length > 0 ? education : undefined,
-            academicLinks: academicLinks.length > 0 ? academicLinks : undefined,
+              detailedBioParas.length > 0
+                ? detailedBioParas.join('\n\n')
+                : staticFallback?.researchSummary,
+            photoUrl: rawPhoto || staticFallback?.photoUrl,
+            email: p.email ? String(p.email) : staticFallback?.email,
+            department: p.department ? String(p.department) : staticFallback?.department,
+            institution: p.institution ? String(p.institution) : staticFallback?.institution,
+            officeRoom: p.office_room ? String(p.office_room) : staticFallback?.officeRoom,
+            labRoom: p.lab_room ? String(p.lab_room) : staticFallback?.labRoom,
+            shortBio: p.short_bio ? String(p.short_bio) : staticFallback?.shortBio,
+            researchInterests:
+              interests.length > 0 ? interests : staticFallback?.researchInterests,
+            education: education.length > 0 ? education : staticFallback?.education,
+            academicLinks:
+              academicLinks.length > 0 ? academicLinks : staticFallback?.academicLinks,
           };
         };
 
@@ -211,25 +251,53 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
           ? people
             .filter((p) => {
               if (p.category === 'PI' || p.category === 'ALUMNI') return false;
-              // If D1 has not yet migrated the 4 alumni to category='ALUMNI', exclude them from active scholars
-              if (d1AlumniRows.length === 0 && isKnownAlumniRow(p)) return false;
+              // Exclude legacy seeded alumni rows if they still carry category='PHD' in D1
+              if (isKnownAlumniRow(p) && (d1AlumniRows.length === 0 || String(p.updated_by || '') === 'seed')) {
+                return false;
+              }
               return true;
             })
             .map(mapPersonToScholar)
           : prev.phdScholars;
 
         const nextAlumni: AlumniMember[] = people
-          ? (d1AlumniRows.length > 0
-              ? d1AlumniRows.map((p) => {
-                  const base = mapPersonToScholar(p);
-                  return {
-                    ...base,
-                    degree: String(p.role_title || ''),
-                    period: String(p.office_room || 'Alumni'),
-                    currentAffiliation: p.institution ? String(p.institution) : undefined,
-                  };
-                })
-              : prev.alumni)
+          ? (() => {
+              const d1Mapped: AlumniMember[] = d1AlumniRows.map((p) => {
+                const base = mapPersonToScholar(p);
+                const staticAlum = ALUMNI_MEMBERS.find(
+                  (a) =>
+                    (a.id && a.id.toLowerCase() === base.id.toLowerCase()) ||
+                    a.name.trim().toLowerCase() === base.name.trim().toLowerCase()
+                );
+                return {
+                  ...base,
+                  degree: String(p.role_title || staticAlum?.degree || ''),
+                  period: String(p.office_room || staticAlum?.period || 'Alumni'),
+                  currentAffiliation: p.institution
+                    ? String(p.institution)
+                    : staticAlum?.currentAffiliation,
+                };
+              });
+
+              const seenIds = new Set(d1Mapped.map((a) => (a.id || '').toLowerCase()));
+              const seenNames = new Set(d1Mapped.map((a) => a.name.trim().toLowerCase()));
+
+              // Keep any static alumni (e.g., Shubhashree Barik) not yet migrated to category='ALUMNI' in D1
+              const unmigratedStatic = prev.alumni.filter((a) => {
+                const idKey = (a.id || a.name.toLowerCase().replace(/\s+/g, '-')).toLowerCase();
+                const nameKey = a.name.trim().toLowerCase();
+                if (seenIds.has(idKey) || seenNames.has(nameKey)) return false;
+                // Only preserve if it wasn't explicitly archived/deleted (either in legacy seed or never synced to D1)
+                const rawRow = people.find(
+                  (p) =>
+                    String(p.id || '').toLowerCase() === idKey ||
+                    String(p.full_name || '').trim().toLowerCase() === nameKey
+                );
+                return !rawRow || String(rawRow.updated_by || '') === 'seed' || LEGACY_ALUMNI_IDS.has(idKey);
+              });
+
+              return [...d1Mapped, ...unmigratedStatic];
+            })()
           : prev.alumni;
 
         const LEGACY_SEEDED_PUB_NOTIFS = new Set(['notif-2026-bbrc', 'notif-2026-jpcc']);

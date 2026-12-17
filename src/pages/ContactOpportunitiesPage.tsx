@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowUpRight,
   Building2,
@@ -13,6 +14,7 @@ import {
   Mail,
   MapPin,
   Send,
+  X,
 } from 'lucide-react';
 import { LAB_IDENTITY } from '../data/labData';
 import { PageHeader } from '../components/common/PageHeader';
@@ -59,6 +61,7 @@ const RESEARCH_TOPICS = [
 ];
 
 export const ContactOpportunitiesPage: React.FC = () => {
+  const prefersReducedMotion = useReducedMotion();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [position, setPosition] = useState('');
@@ -66,6 +69,29 @@ export const ContactOpportunitiesPage: React.FC = () => {
   const [message, setMessage] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [copiedEnquiry, setCopiedEnquiry] = useState(false);
+  const [preparedEnquiry, setPreparedEnquiry] = useState<{
+    to: string;
+    subject: string;
+    body: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!preparedEnquiry) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPreparedEnquiry(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [preparedEnquiry]);
 
   const handleCopyEmail = async () => {
     try {
@@ -74,6 +100,18 @@ export const ContactOpportunitiesPage: React.FC = () => {
       window.setTimeout(() => setCopiedEmail(false), 2000);
     } catch {
       // Fallback handled by mailto link
+    }
+  };
+
+  const handleCopyPreparedEnquiry = async () => {
+    if (!preparedEnquiry) return;
+    const formatted = `To: ${preparedEnquiry.to}\nSubject: ${preparedEnquiry.subject}\n\n${preparedEnquiry.body}`;
+    try {
+      await navigator.clipboard.writeText(formatted);
+      setCopiedEnquiry(true);
+      window.setTimeout(() => setCopiedEnquiry(false), 2000);
+    } catch {
+      // ignore clipboard errors
     }
   };
 
@@ -87,24 +125,27 @@ export const ContactOpportunitiesPage: React.FC = () => {
 
     const posLabel = position || 'General Enquiry';
     const interestLabel = interest || 'Not specified';
-    const subject = encodeURIComponent(`[MMS Lab Enquiry] ${posLabel} – ${name.trim()}`);
-    const body = encodeURIComponent(
-      [
-        `Dear ${LAB_IDENTITY.piName},`,
-        '',
-        `Name: ${name.trim()}`,
-        `Email: ${email.trim()}`,
-        `Academic Position: ${posLabel}`,
-        `Research Interest: ${interestLabel}`,
-        '',
-        'Message:',
-        message.trim(),
-        '',
-        '(Please attach your updated academic CV before sending.)',
-      ].join('\n')
-    );
+    const subject = `[MMS Lab Enquiry] ${posLabel} – ${name.trim()}`;
+    const body = [
+      `Dear ${LAB_IDENTITY.piName},`,
+      '',
+      `Name: ${name.trim()}`,
+      `Email: ${email.trim()}`,
+      `Academic Position: ${posLabel}`,
+      `Research Interest: ${interestLabel}`,
+      '',
+      'Message:',
+      message.trim(),
+      '',
+      '(Please attach your updated academic CV before sending.)',
+    ].join('\n');
 
-    window.location.href = `mailto:${LAB_IDENTITY.email}?subject=${subject}&body=${body}`;
+    setCopiedEnquiry(false);
+    setPreparedEnquiry({
+      to: LAB_IDENTITY.email,
+      subject,
+      body,
+    });
   };
 
   return (
@@ -542,6 +583,179 @@ export const ContactOpportunitiesPage: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {preparedEnquiry && (
+              <motion.div
+                key="email-chooser-backdrop"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="email-chooser-title"
+                data-lenis-prevent
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: prefersReducedMotion ? 0.01 : 0.2, ease: 'easeOut' }}
+                onClick={() => setPreparedEnquiry(null)}
+                className="fixed inset-0 z-50 flex items-center justify-center bg-[#06131F]/60 px-4 py-6 backdrop-blur-sm"
+              >
+                <motion.div
+                  key="email-chooser-dialog"
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }}
+                  transition={{ duration: prefersReducedMotion ? 0.01 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl"
+                >
+                  <div className="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-band)]/60 px-6 py-4">
+                    <div>
+                      <span className="font-mono text-[10.5px] font-semibold uppercase tracking-widest text-[var(--brand-secondary)]">
+                        Choose Mail Service
+                      </span>
+                      <h3
+                        id="email-chooser-title"
+                        className="font-display text-lg font-bold text-[var(--text-primary)]"
+                      >
+                        Open Your Enquiry In…
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPreparedEnquiry(null)}
+                      aria-label="Close email client selector"
+                      className="tactile-btn inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-[var(--brand-secondary)] hover:text-[var(--text-primary)]"
+                    >
+                      <X className="h-4 w-4" strokeWidth={1.75} />
+                    </button>
+                  </div>
+
+                  <div
+                    data-lenis-prevent
+                    className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-6"
+                  >
+                    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/65 px-4 py-3 text-xs space-y-1">
+                      <div className="flex items-center gap-2 font-mono text-[var(--text-muted)]">
+                        <span className="font-semibold text-[var(--text-primary)]">To:</span>
+                        <span className="truncate">{preparedEnquiry.to}</span>
+                      </div>
+                      <div className="flex items-center gap-2 font-mono text-[var(--text-muted)]">
+                        <span className="font-semibold text-[var(--text-primary)]">Subject:</span>
+                        <span className="truncate">{preparedEnquiry.subject}</span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <a
+                        href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+                          preparedEnquiry.to
+                        )}&su=${encodeURIComponent(preparedEnquiry.subject)}&body=${encodeURIComponent(
+                          preparedEnquiry.body
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setPreparedEnquiry(null)}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/50 px-4 py-3.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[#EA4335] hover:bg-[var(--bg-surface)] transition-colors"
+                      >
+                        <span className="inline-flex items-center gap-2.5">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EA4335]/12 text-[#EA4335]">
+                            <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden="true">
+                              <path d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z" />
+                            </svg>
+                          </span>
+                          <span>Gmail</span>
+                        </span>
+                        <ArrowUpRight className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.75} />
+                      </a>
+
+                      <a
+                        href={`https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(
+                          preparedEnquiry.to
+                        )}&subject=${encodeURIComponent(preparedEnquiry.subject)}&body=${encodeURIComponent(
+                          preparedEnquiry.body
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setPreparedEnquiry(null)}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/50 px-4 py-3.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[#0078D4] hover:bg-[var(--bg-surface)] transition-colors"
+                      >
+                        <span className="inline-flex items-center gap-2.5">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0078D4]/12 text-[#0078D4]">
+                            <Mail className="h-4 w-4" strokeWidth={1.9} />
+                          </span>
+                          <span>Outlook Web</span>
+                        </span>
+                        <ArrowUpRight className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.75} />
+                      </a>
+
+                      <a
+                        href={`https://compose.mail.yahoo.com/?to=${encodeURIComponent(
+                          preparedEnquiry.to
+                        )}&subject=${encodeURIComponent(preparedEnquiry.subject)}&body=${encodeURIComponent(
+                          preparedEnquiry.body
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setPreparedEnquiry(null)}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/50 px-4 py-3.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[#6001D2] hover:bg-[var(--bg-surface)] transition-colors"
+                      >
+                        <span className="inline-flex items-center gap-2.5">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#6001D2]/12 text-[#6001D2] dark:text-[#A855F7]">
+                            <Mail className="h-4 w-4" strokeWidth={1.9} />
+                          </span>
+                          <span>Yahoo Mail</span>
+                        </span>
+                        <ArrowUpRight className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.75} />
+                      </a>
+
+                      <a
+                        href={`mailto:${preparedEnquiry.to}?subject=${encodeURIComponent(
+                          preparedEnquiry.subject
+                        )}&body=${encodeURIComponent(preparedEnquiry.body)}`}
+                        onClick={() => setPreparedEnquiry(null)}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/50 px-4 py-3.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--brand-secondary)] hover:bg-[var(--bg-surface)] transition-colors"
+                      >
+                        <span className="inline-flex items-center gap-2.5">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--brand-secondary)]/12 text-[var(--brand-secondary)]">
+                            <Send className="h-4 w-4" strokeWidth={1.9} />
+                          </span>
+                          <span>Default Mail App</span>
+                        </span>
+                        <ArrowUpRight className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.75} />
+                      </a>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
+                      <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                        Use another webmail? Copy and paste directly.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyPreparedEnquiry()}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-secondary)] hover:text-[var(--brand-secondary)] transition-colors"
+                      >
+                        {copiedEnquiry ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-emerald-500" strokeWidth={2} />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+                            <span>Copy Message</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
     </div>
   );
 };
