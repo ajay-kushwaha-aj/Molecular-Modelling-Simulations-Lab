@@ -230,7 +230,7 @@ export const ActivitiesPage: React.FC = () => {
               ))}
             </div>
           ) : (
-            <div className="scientific-card rounded-2xl p-8 sm:p-12 text-center max-w-2xl mx-auto space-y-4">
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm p-8 sm:p-12 text-center max-w-2xl mx-auto space-y-4">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-band)] text-[var(--brand-secondary)]">
                 <ImageIcon className="h-7 w-7" strokeWidth={1.6} />
               </div>

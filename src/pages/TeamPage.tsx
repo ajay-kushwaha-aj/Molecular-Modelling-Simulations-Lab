@@ -232,7 +232,7 @@ export const TeamPage: React.FC = () => {
                 className="space-y-10"
               >
                 {/* Principal Investigator Profile Overview */}
-                <div className="scientific-card rounded-2xl p-6 sm:p-10">
+                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm p-6 sm:p-10">
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
                     <div className="lg:col-span-7 flex flex-col justify-between space-y-5">
                       <div className="space-y-5">
@@ -273,7 +273,7 @@ export const TeamPage: React.FC = () => {
                         {FACULTY_PROFILE.researchInterests.map((interest) => (
                           <span
                             key={interest}
-                            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-1 font-mono text-[11px] text-[var(--text-primary)] transition-colors duration-200 hover:border-[var(--brand-secondary)]/60"
+                            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-1 font-mono text-[11px] text-[var(--text-primary)]"
                           >
                             {interest}
                           </span>
@@ -378,7 +378,7 @@ export const TeamPage: React.FC = () => {
 
                 {/* Education & Career Timeline */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                  <div className="lg:col-span-5 scientific-card rounded-2xl p-6 sm:p-8">
+                  <div className="lg:col-span-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm p-6 sm:p-8">
                     <div className="flex items-center gap-2.5 mb-6">
                       <GraduationCap
                         className="h-5 w-5 text-[var(--brand-secondary)]"
@@ -401,7 +401,7 @@ export const TeamPage: React.FC = () => {
                             delay: prefersReducedMotion ? 0 : index * 0.08,
                             ease: [0.16, 1, 0.3, 1],
                           }}
-                          className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/60 p-4 transition-all duration-300 hover:border-[var(--brand-secondary)]/45 hover:bg-[var(--bg-surface)] hover:shadow-sm"
+                          className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/60 p-4"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-display text-sm font-bold text-[var(--text-primary)]">
@@ -426,7 +426,7 @@ export const TeamPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="lg:col-span-7 scientific-card rounded-2xl p-6 sm:p-8">
+                  <div className="lg:col-span-7 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm p-6 sm:p-8">
                     <div className="flex items-center gap-2.5 mb-6">
                       <Briefcase
                         className="h-5 w-5 text-[var(--brand-tertiary)]"
@@ -465,7 +465,7 @@ export const TeamPage: React.FC = () => {
                             delay: prefersReducedMotion ? 0 : index * 0.08,
                             ease: [0.16, 1, 0.3, 1],
                           }}
-                          className="group relative pl-7"
+                          className="relative pl-7"
                         >
                           {/* Animated milestone node */}
                           <motion.span
@@ -478,18 +478,18 @@ export const TeamPage: React.FC = () => {
                               damping: 22,
                               delay: prefersReducedMotion ? 0 : index * 0.08 + 0.08,
                             }}
-                            className={`absolute -left-[5px] top-5 h-3 w-3 rounded-full border-2 transition-transform duration-300 group-hover:scale-125 ${
+                            className={`absolute -left-[5px] top-5 h-3 w-3 rounded-full border-2 ${
                               item.current
                                 ? 'bg-[var(--brand-tertiary)] border-[var(--bg-surface)] ring-4 ring-[var(--brand-tertiary)]/25'
-                                : 'bg-[var(--bg-surface)] border-[var(--brand-secondary)] group-hover:bg-[var(--brand-secondary)]'
+                                : 'bg-[var(--bg-surface)] border-[var(--brand-secondary)]'
                             }`}
                           />
 
                           <div
-                            className={`rounded-xl border p-4 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:shadow-md ${
+                            className={`rounded-xl border p-4 ${
                               item.current
                                 ? 'border-[var(--brand-tertiary)]/40 bg-[var(--bg-surface)] shadow-sm'
-                                : 'border-[var(--border-subtle)] bg-[var(--bg-page)]/60 group-hover:border-[var(--brand-secondary)]/45 group-hover:bg-[var(--bg-surface)]'
+                                : 'border-[var(--border-subtle)] bg-[var(--bg-page)]/60'
                             }`}
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -504,7 +504,7 @@ export const TeamPage: React.FC = () => {
                               )}
                             </div>
 
-                            <h3 className="mt-2 font-display text-base font-bold text-[var(--text-primary)] group-hover:text-[var(--brand-secondary)] transition-colors">
+                            <h3 className="mt-2 font-display text-base font-bold text-[var(--text-primary)]">
                               {item.role}
                             </h3>
                             <p className="mt-1 text-sm text-[var(--text-muted)] leading-relaxed">
@@ -518,7 +518,7 @@ export const TeamPage: React.FC = () => {
                 </div>
 
                 {/* Research Overview */}
-                <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8 space-y-6 transition-colors duration-200 hover:border-[var(--brand-secondary)]/45">
+                <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8 space-y-6">
                   <div className="flex items-center gap-2.5">
                     <Compass className="h-5 w-5 text-[var(--brand-secondary)]" strokeWidth={1.75} />
                     <h2 className="font-display text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
@@ -534,7 +534,7 @@ export const TeamPage: React.FC = () => {
                     {FACULTY_PROFILE.researchAreas.map((area) => (
                       <article
                         key={area.label}
-                        className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/60 p-5 transition-colors duration-200 hover:border-[var(--brand-secondary)]/55 hover:bg-[var(--bg-page)]"
+                        className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/60 p-5"
                       >
                         <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--brand-secondary)]">
                           {area.label}
@@ -574,7 +574,7 @@ export const TeamPage: React.FC = () => {
                     {FACULTY_PROFILE.fundedProjects.map((proj) => (
                       <article
                         key={proj.id}
-                        className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-7 flex flex-col justify-between gap-6 transition-colors duration-200 hover:border-[var(--brand-secondary)]/55"
+                        className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-7 flex flex-col justify-between gap-6"
                       >
                         <div>
                           <span className="font-mono text-xs font-semibold text-[var(--brand-secondary)]">
@@ -820,7 +820,7 @@ export const TeamPage: React.FC = () => {
                 </div>
 
                 {/* Research Overview */}
-                <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8 space-y-6 transition-colors duration-200 hover:border-[var(--brand-secondary)]/45">
+                <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8 space-y-6">
                   <div className="flex items-center gap-2.5">
                     <Compass className="h-5 w-5 text-[var(--brand-secondary)]" strokeWidth={1.75} />
                     <h2 className="font-display text-xl sm:text-2xl font-bold text-[var(--text-primary)]">
@@ -836,7 +836,7 @@ export const TeamPage: React.FC = () => {
                     {FACULTY_PROFILE.researchAreas.map((area) => (
                       <article
                         key={area.label}
-                        className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/60 p-5 transition-colors duration-200 hover:border-[var(--brand-secondary)]/55 hover:bg-[var(--bg-page)]"
+                        className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/60 p-5"
                       >
                         <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--brand-secondary)]">
                           {area.label}
@@ -876,7 +876,7 @@ export const TeamPage: React.FC = () => {
                     {FACULTY_PROFILE.fundedProjects.map((proj) => (
                       <article
                         key={proj.id}
-                        className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-7 flex flex-col justify-between gap-6 transition-colors duration-200 hover:border-[var(--brand-secondary)]/55"
+                        className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-7 flex flex-col justify-between gap-6"
                       >
                         <div>
                           <span className="font-mono text-xs font-semibold text-[var(--brand-secondary)]">
@@ -1091,7 +1091,7 @@ export const TeamPage: React.FC = () => {
                 </div>
 
                 {/* Join Our Group Callout */}
-                <div className="scientific-card rounded-2xl bg-[var(--bg-band)]/60 p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-band)]/60 shadow-sm p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
                   <div className="flex items-start gap-4">
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--brand-secondary)]">
                       <Sparkles className="h-5 w-5" strokeWidth={1.75} />

@@ -299,7 +299,7 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
               return (
                 <div
                   key={metric.label}
-                  className="gsap-hero-metric bg-white dark:bg-[#0C2134] border border-[#C2E1F7] dark:border-[#183650] rounded-xl px-5 py-4 shadow-sm hover:border-[#0284C7] hover:-translate-y-0.5 transition-all flex items-center gap-3.5 text-left"
+                  className="gsap-hero-metric bg-white dark:bg-[#0C2134] border border-[#C2E1F7] dark:border-[#183650] rounded-xl px-5 py-4 shadow-sm flex items-center gap-3.5 text-left"
                 >
                   <div className="w-10 h-10 rounded-lg bg-[#E8F6FF] dark:bg-[#102A43] text-[#0C4A6E] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
                     <Icon className="h-[18px] w-[18px]" strokeWidth={1.9} />
@@ -347,11 +347,11 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
             {RESEARCH_PILLARS.map((pillar) => (
               <article
                 key={pillar.id}
-                className="gsap-pillar-card scientific-card group rounded-2xl p-6 sm:p-7 flex flex-col justify-between"
+                className="gsap-pillar-card rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm p-6 sm:p-7 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between mb-5">
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-page)] text-[var(--brand-primary)] transition-transform duration-200 group-hover:scale-105">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-page)] text-[var(--brand-primary)]">
                       {PILLAR_ICONS[pillar.id]}
                     </div>
                     <span className="font-mono text-xs text-[var(--text-muted)]">
@@ -425,7 +425,7 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
           return (
             <article
               key={`${item.id}-${idx}`}
-              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/70 p-4 sm:p-5 transition-colors hover:border-[var(--brand-secondary)]/50"
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/70 p-4 sm:p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <div className="inline-flex flex-wrap items-center gap-2">
@@ -644,7 +644,7 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
             {recentPubs.map((pub, idx) => (
               <div
                 key={pub.id}
-                className="scientific-card rounded-2xl p-7 sm:p-9 flex flex-col justify-between"
+                className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm p-7 sm:p-9 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-5">

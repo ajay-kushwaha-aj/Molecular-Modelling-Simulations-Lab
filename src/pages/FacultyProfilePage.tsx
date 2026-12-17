@@ -151,11 +151,18 @@ export const FacultyProfilePage: React.FC = () => {
                     href={FACULTY_PROFILE.googleScholarUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="tactile-btn inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 py-2 text-xs sm:text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--brand-secondary)]"
+                    className="group relative inline-flex items-center gap-2 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] px-4 py-2 text-xs sm:text-sm font-semibold text-[var(--text-primary)] transition-colors duration-300 hover:border-transparent focus-visible:border-transparent"
                   >
-                    <GoogleScholarIcon className="h-4 w-4 shrink-0 text-[#4285F4] dark:text-[#60A5FA]" />
-                    <span>Google Scholar Profile</span>
-                    <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
+                    <span
+                      aria-hidden="true"
+                      style={{ backgroundColor: '#4285F4' }}
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-0 transition-all duration-300 ease-out group-hover:h-full group-focus-visible:h-full"
+                    />
+                    <span className="relative z-10 inline-flex items-center gap-2 transition-colors duration-300 group-hover:text-white group-focus-visible:text-white">
+                      <GoogleScholarIcon className="h-4 w-4 shrink-0 text-[#4285F4] dark:text-[#60A5FA] transition-colors duration-300 group-hover:text-white group-focus-visible:text-white" />
+                      <span>Google Scholar Profile</span>
+                      <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
+                    </span>
                   </a>
                 </div>
               </div>
@@ -360,7 +367,7 @@ export const FacultyProfilePage: React.FC = () => {
             {FACULTY_PROFILE.fundedProjects.map((proj) => (
               <article
                 key={proj.id}
-                className="scientific-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6"
+                className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm p-6 sm:p-7 flex flex-col justify-between gap-6"
               >
                 <div>
                   <span className="font-mono text-xs font-semibold text-[var(--brand-secondary)]">
@@ -423,7 +430,7 @@ export const FacultyProfilePage: React.FC = () => {
             {FACULTY_PROFILE.selectedPublications.map((pub) => (
               <article
                 key={pub.id}
-                className="scientific-card rounded-2xl p-5 sm:p-6 space-y-2.5"
+                className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm p-5 sm:p-6 space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-3">
                   <span className="inline-flex items-center rounded-md bg-[var(--brand-primary)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--bg-surface)]">
@@ -480,7 +487,7 @@ export const FacultyProfilePage: React.FC = () => {
             {PHD_SCHOLARS.map((scholar) => (
               <article
                 key={scholar.name}
-                className="scientific-card rounded-2xl p-6 flex items-start gap-4"
+                className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm p-6 flex items-start gap-4"
               >
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] text-[var(--brand-primary)]">
                   <UserCheck className="h-5 w-5" strokeWidth={1.75} />

@@ -357,11 +357,11 @@ export const ContactOpportunitiesPage: React.FC = () => {
                 return (
                   <article
                     key={track.title}
-                    className="scientific-card group rounded-2xl p-6 sm:p-7 flex flex-col justify-between"
+                    className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm p-6 sm:p-7 flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-5">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] text-[var(--brand-secondary)] transition-transform duration-200 group-hover:scale-105">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] text-[var(--brand-secondary)]">
                           <Icon className="h-6 w-6" strokeWidth={2} />
                         </div>
                         <span className="rounded-md border border-[var(--brand-tertiary)]/40 bg-[var(--brand-tertiary)]/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--brand-tertiary)]">

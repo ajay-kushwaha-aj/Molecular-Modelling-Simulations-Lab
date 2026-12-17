@@ -149,8 +149,10 @@ export const VisualizationGallery: React.FC<VisualizationGalleryProps> = ({
             return (
               <article
                 key={item.id}
-                className={`scientific-card rounded-2xl p-6 flex flex-col justify-between gap-5 ${
-                  isActive ? 'ring-2 ring-[var(--brand-secondary)] border-[var(--brand-secondary)]' : ''
+                className={`rounded-2xl border bg-[var(--bg-surface)] shadow-sm p-6 flex flex-col justify-between gap-5 ${
+                  isActive
+                    ? 'ring-2 ring-[var(--brand-secondary)] border-[var(--brand-secondary)]'
+                    : 'border-[var(--border-subtle)]'
                 }`}
               >
                 <div className="space-y-4">

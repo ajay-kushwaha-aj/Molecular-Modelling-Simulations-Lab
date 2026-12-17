@@ -185,10 +185,10 @@ export const PublicationsBarChart: React.FC<PublicationsBarChartProps> = ({
           return (
             <div
               key={card.label}
-              className={`scientific-card group rounded-2xl p-5 flex flex-col items-center text-center justify-between gap-2 ${
+              className={`rounded-2xl border shadow-sm p-5 flex flex-col items-center text-center justify-between gap-2 ${
                 isAccented
                   ? 'bg-[var(--brand-primary)] text-[var(--bg-surface)] border-[var(--brand-primary)]'
-                  : ''
+                  : 'bg-[var(--bg-surface)] border-[var(--border-subtle)]'
               }`}
             >
               <span
@@ -199,7 +199,7 @@ export const PublicationsBarChart: React.FC<PublicationsBarChartProps> = ({
                 {card.label}
               </span>
               <div
-                className={`my-1 transition-transform duration-200 group-hover:scale-110 ${
+                className={`my-1 ${
                   isAccented ? 'text-[var(--bg-surface)]' : 'text-[var(--brand-primary)]'
                 }`}
               >

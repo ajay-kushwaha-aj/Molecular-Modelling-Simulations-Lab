@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { SOCIAL_LINKS, type SocialLinkItem } from '../../data/labData';
 import { GoogleScholarIcon } from './GoogleScholarIcon';
 
@@ -38,47 +38,37 @@ export const SocialLinks: React.FC<SocialLinksProps> = ({
   showLabels = false,
   className = '',
 }) => {
-  const [hoveredId, setHoveredId] = useState<SocialLinkItem['id'] | null>(null);
   const isFooter = variant === 'footer';
 
   return (
     <div className={`flex flex-wrap items-center gap-2.5 ${className}`}>
-      {SOCIAL_LINKS.map((item) => {
-        const isHovered = hoveredId === item.id;
-        return (
-          <a
-            key={item.id}
-            href={item.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={item.label}
-            title={item.label}
-            onMouseEnter={() => setHoveredId(item.id)}
-            onMouseLeave={() => setHoveredId(null)}
-            onFocus={() => setHoveredId(item.id)}
-            onBlur={() => setHoveredId(null)}
-            style={
-              isHovered
-                ? {
-                    backgroundColor: item.brandColor,
-                    borderColor: item.brandColor,
-                    color: '#FFFFFF',
-                  }
-                : undefined
-            }
-            className={`tactile-btn inline-flex items-center justify-center gap-2 rounded-xl border transition-all duration-200 hover:-translate-y-0.5 ${
-              showLabels ? 'px-3.5 py-2 text-xs font-medium' : 'h-10 w-10'
-            } ${
-              isFooter
-                ? 'border-white/15 bg-white/5 text-sky-100'
-                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
-            }`}
-          >
+      {SOCIAL_LINKS.map((item) => (
+        <a
+          key={item.id}
+          href={item.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={item.label}
+          title={item.label}
+          className={`group relative inline-flex items-center justify-center overflow-hidden rounded-xl border transition-colors duration-300 hover:border-transparent focus-visible:border-transparent ${
+            showLabels ? 'px-3.5 py-2 text-xs font-medium' : 'h-10 w-10'
+          } ${
+            isFooter
+              ? 'border-white/15 bg-white/5 text-sky-100'
+              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            style={{ backgroundColor: item.brandColor }}
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-0 transition-all duration-300 ease-out group-hover:h-full group-focus-visible:h-full"
+          />
+          <span className="relative z-10 inline-flex items-center gap-2 transition-colors duration-300 group-hover:text-white group-focus-visible:text-white">
             <SocialIcon id={item.id} />
             {showLabels && <span>{item.label}</span>}
-          </a>
-        );
-      })}
+          </span>
+        </a>
+      ))}
     </div>
   );
 };

@@ -450,7 +450,7 @@ export const ResearchPillars: React.FC<ResearchPillarsProps> = ({
                   {relatedPublications.map((pub) => (
                     <div
                       key={pub.id}
-                      className="group rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/50 p-4 hover:border-[var(--brand-secondary)] transition-colors flex flex-col justify-between gap-2.5"
+                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/50 p-4 flex flex-col justify-between gap-2.5"
                     >
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">

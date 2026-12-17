@@ -129,7 +129,7 @@ export const Publications: React.FC = () => {
             {featuredPublications.map((pub) => (
               <article
                 key={`featured-${pub.id}`}
-                className="scientific-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4"
+                className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm p-5 sm:p-6 flex flex-col justify-between gap-4"
               >
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -292,7 +292,7 @@ export const Publications: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.98 }}
                 transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                className="scientific-card rounded-2xl p-6 sm:p-7"
+                className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm p-6 sm:p-7"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <div className="flex flex-wrap items-center gap-2">

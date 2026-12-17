@@ -43,7 +43,7 @@ export const FundedProjects: React.FC<FundedProjectsProps> = ({ onSelectPillar }
                   delay: index * 0.08,
                   ease: [0.16, 1, 0.3, 1],
                 }}
-                className="scientific-card rounded-2xl p-6 sm:p-8 flex flex-col justify-between"
+                className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-sm p-6 sm:p-8 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
