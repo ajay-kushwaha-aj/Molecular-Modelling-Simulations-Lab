@@ -60,44 +60,79 @@ const PDB_MODELS: Array<{
 ];
 
 interface IconTooltipButtonProps {
+  id: string;
   icon: React.ReactNode;
   label: string;
   active?: boolean;
   wideTooltip?: boolean;
+  align?: 'left' | 'center' | 'right';
+  isTooltipOpen: boolean;
+  onOpenTooltip: (id: string) => void;
+  onCloseTooltip: (id: string) => void;
   onClick?: () => void;
 }
 
 const IconTooltipButton: React.FC<IconTooltipButtonProps> = ({
+  id,
   icon,
   label,
   active = false,
   wideTooltip = false,
+  align = 'center',
+  isTooltipOpen,
+  onOpenTooltip,
+  onCloseTooltip,
   onClick,
-}) => (
-  <div className="relative group">
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      aria-pressed={active || undefined}
-      className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
-        active
-          ? 'bg-[#0C4A6E] dark:bg-[#38BDF8] text-white dark:text-[#06131F] border-transparent'
-          : 'bg-transparent text-[var(--text-muted)] border-transparent hover:bg-[#E8F6FF]/80 dark:hover:bg-[#102A43] hover:text-[var(--text-primary)]'
-      }`}
-    >
-      {icon}
-    </button>
+}) => {
+  const alignClass =
+    align === 'left'
+      ? 'left-0'
+      : align === 'right'
+        ? 'right-0'
+        : 'left-1/2 -translate-x-1/2';
+
+  return (
     <div
-      role="tooltip"
-      className={`pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 z-30 rounded-md bg-[#0A2540] dark:bg-[#F0F9FF] px-2.5 py-1 text-[11px] font-medium text-white dark:text-[#06131F] shadow-md opacity-0 translate-y-1 transition-all duration-150 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 ${
-        wideTooltip ? 'w-max max-w-[240px] whitespace-normal text-center leading-snug -top-14' : 'whitespace-nowrap'
-      }`}
+      className="relative"
+      onMouseEnter={() => onOpenTooltip(id)}
+      onMouseLeave={() => onCloseTooltip(id)}
     >
-      {label}
+      <button
+        type="button"
+        onClick={() => {
+          onCloseTooltip(id);
+          onClick?.();
+        }}
+        onFocus={(e) => {
+          if (e.currentTarget.matches(':focus-visible')) {
+            onOpenTooltip(id);
+          }
+        }}
+        onBlur={() => onCloseTooltip(id)}
+        aria-label={label}
+        aria-pressed={active || undefined}
+        className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
+          active
+            ? 'bg-[#0C4A6E] dark:bg-[#38BDF8] text-white dark:text-[#06131F] border-transparent'
+            : 'bg-transparent text-[var(--text-muted)] border-transparent hover:bg-[#E8F6FF]/80 dark:hover:bg-[#102A43] hover:text-[var(--text-primary)]'
+        }`}
+      >
+        {icon}
+      </button>
+      <div
+        role="tooltip"
+        aria-hidden={!isTooltipOpen}
+        className={`pointer-events-none absolute ${alignClass} z-40 rounded-md bg-[#0A2540] dark:bg-[#F0F9FF] px-2.5 py-1 text-[11px] font-medium text-white dark:text-[#06131F] shadow-lg transition-all duration-150 ${
+          wideTooltip
+            ? '-top-14 w-max max-w-[240px] whitespace-normal text-center leading-snug'
+            : '-top-9 whitespace-nowrap'
+        } ${isTooltipOpen ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'}`}
+      >
+        {label}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 export const MolecularStage: React.FC<MolecularStageProps> = ({
   activeModel,
@@ -111,6 +146,11 @@ export const MolecularStage: React.FC<MolecularStageProps> = ({
   const [isSpinning, setIsSpinning] = useState<boolean>(true);
   const [isCanvasHovered, setIsCanvasHovered] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [activeTooltipId, setActiveTooltipId] = useState<string | null>(null);
+
+  const openTooltip = (id: string) => setActiveTooltipId(id);
+  const closeTooltip = (id: string) =>
+    setActiveTooltipId((prev) => (prev === id ? null : prev));
 
   const activeMeta = PDB_MODELS.find((m) => m.id === activeModel) ?? PDB_MODELS[0];
 
@@ -185,21 +225,34 @@ export const MolecularStage: React.FC<MolecularStageProps> = ({
               aria-label="Molecular representation style"
             >
               <IconTooltipButton
+                id="style-cartoon"
                 icon={<Dna className="h-4 w-4" strokeWidth={1.8} />}
                 label="Cartoon Ribbon View"
+                align="left"
                 active={styleMode === 'cartoon'}
+                isTooltipOpen={activeTooltipId === 'style-cartoon'}
+                onOpenTooltip={openTooltip}
+                onCloseTooltip={closeTooltip}
                 onClick={() => setStyleMode('cartoon')}
               />
               <IconTooltipButton
+                id="style-surface"
                 icon={<Layers className="h-4 w-4" strokeWidth={1.8} />}
                 label="Molecular Surface View"
                 active={styleMode === 'surface'}
+                isTooltipOpen={activeTooltipId === 'style-surface'}
+                onOpenTooltip={openTooltip}
+                onCloseTooltip={closeTooltip}
                 onClick={() => setStyleMode('surface')}
               />
               <IconTooltipButton
+                id="style-stick"
                 icon={<Atom className="h-4 w-4" strokeWidth={1.8} />}
                 label="Ball & Stick View"
                 active={styleMode === 'stick'}
+                isTooltipOpen={activeTooltipId === 'style-stick'}
+                onOpenTooltip={openTooltip}
+                onCloseTooltip={closeTooltip}
                 onClick={() => setStyleMode('stick')}
               />
             </div>
@@ -207,21 +260,34 @@ export const MolecularStage: React.FC<MolecularStageProps> = ({
             {/* Right Group: Action Icons */}
             <div className="flex items-center gap-0.5" role="group" aria-label="3D viewer controls">
               <IconTooltipButton
+                id="ctrl-zoom-in"
                 icon={<ZoomIn className="h-4 w-4" strokeWidth={1.8} />}
                 label="Zoom In"
+                isTooltipOpen={activeTooltipId === 'ctrl-zoom-in'}
+                onOpenTooltip={openTooltip}
+                onCloseTooltip={closeTooltip}
                 onClick={() => viewerRef.current?.zoomIn()}
               />
               <IconTooltipButton
+                id="ctrl-zoom-out"
                 icon={<ZoomOut className="h-4 w-4" strokeWidth={1.8} />}
                 label="Zoom Out"
+                isTooltipOpen={activeTooltipId === 'ctrl-zoom-out'}
+                onOpenTooltip={openTooltip}
+                onCloseTooltip={closeTooltip}
                 onClick={() => viewerRef.current?.zoomOut()}
               />
               <IconTooltipButton
+                id="ctrl-reset"
                 icon={<RotateCcw className="h-4 w-4" strokeWidth={1.8} />}
                 label="Reset View"
+                isTooltipOpen={activeTooltipId === 'ctrl-reset'}
+                onOpenTooltip={openTooltip}
+                onCloseTooltip={closeTooltip}
                 onClick={() => viewerRef.current?.resetView()}
               />
               <IconTooltipButton
+                id="ctrl-spin"
                 icon={
                   isSpinning ? (
                     <Pause className="h-4 w-4" strokeWidth={1.8} />
@@ -230,16 +296,29 @@ export const MolecularStage: React.FC<MolecularStageProps> = ({
                   )
                 }
                 label={isSpinning ? 'Pause Rotation' : 'Resume Rotation'}
+                isTooltipOpen={activeTooltipId === 'ctrl-spin'}
+                onOpenTooltip={openTooltip}
+                onCloseTooltip={closeTooltip}
                 onClick={() => setIsSpinning((prev) => !prev)}
               />
               <IconTooltipButton
+                id="ctrl-info"
                 icon={<Info className="h-4 w-4" strokeWidth={1.8} />}
                 label={activeMeta.caption}
+                align="right"
                 wideTooltip
+                isTooltipOpen={activeTooltipId === 'ctrl-info'}
+                onOpenTooltip={openTooltip}
+                onCloseTooltip={closeTooltip}
               />
               <IconTooltipButton
+                id="ctrl-fullscreen"
                 icon={<Maximize2 className="h-4 w-4" strokeWidth={1.8} />}
                 label="Expand Fullscreen"
+                align="right"
+                isTooltipOpen={activeTooltipId === 'ctrl-fullscreen'}
+                onOpenTooltip={openTooltip}
+                onCloseTooltip={closeTooltip}
                 onClick={() => setIsFullscreen(true)}
               />
             </div>

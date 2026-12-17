@@ -27,6 +27,14 @@ interface RealPdbViewerProps {
 
 const pdbCache = new Map<string, string>();
 
+// Vite/esbuild production minification renames internal classes inside 3Dmol's
+// serialized Blob SurfaceWorker, causing Web Worker surface meshes to fail silently
+// on deployed builds. Synchronous surface generation runs safely in-bundle.
+const threeDmolRuntime = $3Dmol as unknown as {
+  setSyncSurface?: (val: boolean) => void;
+};
+threeDmolRuntime.setSyncSurface?.(true);
+
 function applyPdbStyle(
   viewer: $3Dmol.GLViewer,
   styleMode: PdbStyleMode,
@@ -38,7 +46,7 @@ function applyPdbStyle(
   if (styleMode === 'stick') {
     viewer.setStyle({ resn: 'HOH' }, {});
     viewer.setStyle(
-      { resn: ['HOH'], invert: true },
+      { not: { resn: 'HOH' } },
       { stick: { radius: 0.14, colorscheme: 'Jmol' } }
     );
     viewer.render();
@@ -57,7 +65,7 @@ function applyPdbStyle(
 
   viewer.setStyle({ resn: 'HOH' }, {});
   viewer.setStyle(
-    { hetflag: true, resn: ['HOH'], invert: true },
+    { hetflag: true, not: { resn: 'HOH' } },
     {
       stick: { colorscheme: 'orangeCarbon', radius: 0.22 },
       sphere: { scale: 0.28, colorscheme: 'orangeCarbon' },
@@ -68,7 +76,7 @@ function applyPdbStyle(
     viewer.addSurface(
       $3Dmol.SurfaceType.SES,
       {
-        opacity: theme === 'dark' ? 0.65 : 0.72,
+        opacity: theme === 'dark' ? 0.62 : 0.7,
         color: theme === 'dark' ? '#38BDF8' : '#0284C7',
       },
       { hetflag: false }
@@ -82,6 +90,13 @@ export const RealPdbViewer = forwardRef<RealPdbViewerHandle, RealPdbViewerProps>
   ({ pdbId, styleMode = 'cartoon', isSpinning = true, theme = 'light', className = '' }, ref) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const viewerRef = useRef<$3Dmol.GLViewer | null>(null);
+    const styleModeRef = useRef<PdbStyleMode>(styleMode);
+    const themeRef = useRef<'light' | 'dark'>(theme);
+    const isSpinningRef = useRef<boolean>(isSpinning);
+    styleModeRef.current = styleMode;
+    themeRef.current = theme;
+    isSpinningRef.current = isSpinning;
+
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
     const [retryToken, setRetryToken] = useState<number>(0);
@@ -133,7 +148,7 @@ export const RealPdbViewer = forwardRef<RealPdbViewerHandle, RealPdbViewerProps>
 
           if (!viewerRef.current) {
             viewerRef.current = $3Dmol.createViewer(containerRef.current, {
-              backgroundColor: theme === 'dark' ? '#0C2134' : '#F8FBFF',
+              backgroundColor: themeRef.current === 'dark' ? '#0C2134' : '#F8FBFF',
               backgroundAlpha: 1,
               antialias: true,
             });
@@ -143,10 +158,10 @@ export const RealPdbViewer = forwardRef<RealPdbViewerHandle, RealPdbViewerProps>
           viewer.removeAllSurfaces();
           viewer.removeAllModels();
           viewer.addModel(pdbText, 'pdb');
-          applyPdbStyle(viewer, styleMode, theme);
+          applyPdbStyle(viewer, styleModeRef.current, themeRef.current);
           viewer.zoomTo();
           viewer.zoom(0.98);
-          viewer.spin('y', isSpinning ? 0.35 : 0);
+          viewer.spin('y', isSpinningRef.current ? 0.35 : 0);
           viewer.render();
         } catch (err) {
           if (signal.aborted) return;
