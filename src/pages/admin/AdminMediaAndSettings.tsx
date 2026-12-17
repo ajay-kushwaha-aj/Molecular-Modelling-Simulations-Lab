@@ -27,6 +27,7 @@ import {
   type UsageStatsPayload,
 } from '../../lib/cmsApi';
 import { compressImageIfNeeded } from '../../utils/imageCompress';
+import { useCmsData } from '../../context/CmsDataContext';
 import { AdminConfirmModal } from '../../components/admin/AdminConfirmModal';
 import { AdminSlideDrawer } from '../../components/admin/AdminSlideDrawer';
 import { AdminSwitch } from '../../components/admin/AdminSwitch';
@@ -709,6 +710,7 @@ export const AdminSingletonEditor: React.FC<{
   target: 'homepage' | 'settings' | 'contact';
   onNotify: NotifyFn;
 }> = ({ target, onNotify }) => {
+  const { refresh: refreshPublicCms } = useCmsData();
   const [form, setForm] = useState<Record<string, unknown> | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -735,6 +737,7 @@ export const AdminSingletonEditor: React.FC<{
     try {
       const res = await updateSingletonAdmin(target, form);
       setForm(res.item);
+      void refreshPublicCms();
       onNotify(`Saved ${target} settings.`);
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Save failed.', 'error');

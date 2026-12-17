@@ -47,6 +47,23 @@ function parseAuthors(raw: unknown): string {
   return String(raw);
 }
 
+function normalizeDoiInput(raw: unknown): string {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  if (/^10\.\d{4,9}\/[^\s]+$/i.test(trimmed)) {
+    return `https://doi.org/${trimmed}`;
+  }
+  if (/^doi:\s*10\.\d{4,9}\/[^\s]+$/i.test(trimmed)) {
+    return `https://doi.org/${trimmed.replace(/^doi:\s*/i, '')}`;
+  }
+  if (/^https?:\/\/(dx\.)?doi\.org\/10\.\d{4,9}\/[^\s]+$/i.test(trimmed)) {
+    return trimmed
+      .replace(/^http:\/\/(dx\.)?doi\.org\//i, 'https://doi.org/')
+      .replace(/^https:\/\/dx\.doi\.org\//i, 'https://doi.org/');
+  }
+  return trimmed;
+}
+
 function createEmptyPublication(): Record<string, unknown> {
   return {
     title: '',
@@ -122,6 +139,7 @@ export const AdminPublicationsTab: React.FC<AdminPublicationsTabProps> = ({
 
       const payload: Record<string, unknown> = {
         ...editing,
+        doi_url: normalizeDoiInput(editing.doi_url),
         authors_json: JSON.stringify(authorsArr),
         year: Number(editing.year || new Date().getFullYear()),
         citations: Number(editing.citations || 0),
@@ -497,10 +515,10 @@ export const AdminPublicationsTab: React.FC<AdminPublicationsTabProps> = ({
                 DOI URL
               </label>
               <input
-                type="url"
+                type="text"
                 value={String(editing.doi_url || '')}
                 onChange={(e) => setEditing({ ...editing, doi_url: e.target.value })}
-                placeholder="https://doi.org/10.1021/..."
+                placeholder="https://doi.org/10.1021/... or 10.1021/..."
                 className="w-full rounded-[10px] border border-[var(--admin-border)] bg-[var(--admin-input)] px-3 py-2 font-mono text-[12.5px] text-[var(--admin-text)] focus:border-[var(--admin-secondary)] focus:outline-none"
               />
             </div>

@@ -6,6 +6,7 @@ import {
   jsonResponse,
   recordAudit,
   recordRevision,
+  normalizeDoiUrl,
   sanitizeFilename,
 } from '../utils';
 import { sanitizeText, validateMagicBytes, validateSafeUrl } from '../security';
@@ -117,6 +118,10 @@ export async function handleUpsertEntity(
   const table = ENTITY_TABLES[entity];
   if (!table) return errorResponse('Unknown content entity', 404, corsHeaders);
 
+  if (entity === 'publications' && typeof body.doi_url === 'string') {
+    body.doi_url = normalizeDoiUrl(body.doi_url);
+  }
+
   const urlFields = [
     'doi_url',
     'scholar_url',
@@ -175,7 +180,8 @@ export async function handleUpsertEntity(
   const publishedAt = requestedStatus === 'published' ? (body.published_at as string) || nowIso : null;
 
   if (entity === 'publications') {
-    const doiUrl = (body.doi_url as string) || '';
+    const rawDoiUrl = typeof body.doi_url === 'string' ? body.doi_url : '';
+    const doiUrl = normalizeDoiUrl(rawDoiUrl);
     if (doiUrl && !isValidDoiUrl(doiUrl)) {
       return errorResponse(
         'Invalid DOI URL format. Expected https://doi.org/10.... or leave blank.',

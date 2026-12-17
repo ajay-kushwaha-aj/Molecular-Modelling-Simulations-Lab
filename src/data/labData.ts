@@ -110,6 +110,7 @@ export interface Publication {
   journal: string;
   scholarUrl: string;
   doiUrl?: string;
+  abstract?: string;
   featuredArea?: string;
 }
 

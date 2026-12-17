@@ -42,9 +42,25 @@ export function errorResponse(
   return jsonResponse({ error: message }, status, extraHeaders);
 }
 
+export function normalizeDoiUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (/^10\.\d{4,9}\/[^\s]+$/i.test(trimmed)) {
+    return `https://doi.org/${trimmed}`;
+  }
+  if (/^doi:\s*10\.\d{4,9}\/[^\s]+$/i.test(trimmed)) {
+    return `https://doi.org/${trimmed.replace(/^doi:\s*/i, '')}`;
+  }
+  if (/^https?:\/\/(dx\.)?doi\.org\/10\.\d{4,9}\/[^\s]+$/i.test(trimmed)) {
+    return trimmed.replace(/^http:\/\/(dx\.)?doi\.org\//i, 'https://doi.org/').replace(/^https:\/\/dx\.doi\.org\//i, 'https://doi.org/');
+  }
+  return trimmed;
+}
+
 export function isValidDoiUrl(doiUrl: string): boolean {
-  if (!doiUrl.trim()) return true;
-  return /^https:\/\/doi\.org\/10\.\d{4,9}\/[-._;()/:A-Z0-9]+$/i.test(doiUrl.trim());
+  const normalized = normalizeDoiUrl(doiUrl);
+  if (!normalized) return true;
+  return /^https:\/\/doi\.org\/10\.\d{4,9}\/[^\s]+$/i.test(normalized);
 }
 
 export function sanitizeFilename(name: string): string {

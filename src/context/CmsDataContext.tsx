@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   ALUMNI_MEMBERS,
   COMPUTATIONAL_METHODS,
@@ -85,9 +85,12 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     socialLinks: SOCIAL_LINKS,
   });
 
+  const lastSyncRef = useRef<number>(0);
+
   const loadFromWorker = useCallback(async () => {
     if (!API_BASE) return;
     try {
+      lastSyncRef.current = Date.now();
       const data = await fetchPublicBootstrap();
       if (!data) return;
 
@@ -362,12 +365,57 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, []);
 
+  const refreshAndBroadcast = useCallback(async () => {
+    await loadFromWorker();
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        const ch = new BroadcastChannel('mms-lab-cms-sync');
+        ch.postMessage({ type: 'cms-updated', ts: Date.now() });
+        ch.close();
+      }
+      localStorage.setItem('mms-lab-cms-sync-ts', String(Date.now()));
+    } catch {
+      // ignore storage/channel errors in restricted environments
+    }
+  }, [loadFromWorker]);
+
   useEffect(() => {
     void loadFromWorker();
+
+    let channel: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel = new BroadcastChannel('mms-lab-cms-sync');
+      channel.onmessage = () => {
+        void loadFromWorker();
+      };
+    }
+
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'mms-lab-cms-sync-ts') {
+        void loadFromWorker();
+      }
+    };
+
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastSyncRef.current > 3000) {
+        void loadFromWorker();
+      }
+    };
+
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('focus', onVisibilityOrFocus);
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
+
+    return () => {
+      channel?.close();
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('focus', onVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+    };
   }, [loadFromWorker]);
 
   return (
-    <CmsDataContext.Provider value={{ ...state, refresh: loadFromWorker }}>
+    <CmsDataContext.Provider value={{ ...state, refresh: refreshAndBroadcast }}>
       {children}
     </CmsDataContext.Provider>
   );

@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUpRight, ExternalLink, Quote, Search, Sparkles } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { ArrowUpRight, ExternalLink, FileText, Quote, Search, Sparkles, X } from 'lucide-react';
 import {
+  type Publication,
   type PublicationCategory,
 } from '../../data/labData';
 import { useCmsData } from '../../context/CmsDataContext';
@@ -31,6 +33,25 @@ export const Publications: React.FC = () => {
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const [sortMode, setSortMode] = useState<SortMode>('year');
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeAbstractPub, setActiveAbstractPub] = useState<Publication | null>(null);
+  const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!activeAbstractPub) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveAbstractPub(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [activeAbstractPub]);
 
   useEffect(() => {
     const paramTheme = searchParams.get('theme') as PublicationCategory | null;
@@ -45,7 +66,7 @@ export const Publications: React.FC = () => {
       if (pub.year !== null) years.add(pub.year);
     }
     return Array.from(years).sort((a, b) => b - a);
-  }, []);
+  }, [PUBLICATIONS]);
 
   const handleFilterChange = (nextFilter: PublicationCategory) => {
     setFilter(nextFilter);
@@ -59,7 +80,7 @@ export const Publications: React.FC = () => {
 
   const featuredPublications = useMemo(
     () => PUBLICATIONS.filter((pub) => Boolean(pub.featuredArea)),
-    []
+    [PUBLICATIONS]
   );
 
   const categoryCounts = useMemo(() => {
@@ -75,7 +96,7 @@ export const Publications: React.FC = () => {
       counts[pub.category] += 1;
     }
     return counts;
-  }, []);
+  }, [PUBLICATIONS]);
 
   const filteredPublications = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -99,7 +120,7 @@ export const Publications: React.FC = () => {
       if ((b.year ?? 0) !== (a.year ?? 0)) return (b.year ?? 0) - (a.year ?? 0);
       return 0;
     });
-  }, [filter, selectedYear, sortMode, searchQuery]);
+  }, [PUBLICATIONS, filter, selectedYear, sortMode, searchQuery]);
 
   return (
     <section id="publications" className="py-16 lg:py-24">
@@ -161,9 +182,21 @@ export const Publications: React.FC = () => {
                   <span className="font-mono text-[11px] text-[var(--text-primary)]">
                     {pub.journal}
                   </span>
-                  <span className="font-mono text-[11px] text-[var(--brand-secondary)]">
-                    Cited by {pub.citations}
-                  </span>
+                  <div className="flex items-center gap-3">
+                    {pub.abstract?.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveAbstractPub(pub)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--brand-primary)] hover:border-[var(--brand-secondary)] hover:text-[var(--brand-secondary)] transition-colors"
+                      >
+                        <FileText className="h-3 w-3 shrink-0" strokeWidth={1.9} />
+                        <span>Abstract</span>
+                      </button>
+                    )}
+                    <span className="font-mono text-[11px] text-[var(--brand-secondary)]">
+                      Cited by {pub.citations}
+                    </span>
+                  </div>
                 </div>
               </article>
             ))}
@@ -379,7 +412,18 @@ export const Publications: React.FC = () => {
                     </span>
                   )}
 
-                  <div className="flex items-center gap-4">
+                  <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+                    {pub.abstract?.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveAbstractPub(pub)}
+                        aria-label={`Read abstract for ${pub.title}`}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--brand-primary)] hover:border-[var(--brand-secondary)] hover:text-[var(--brand-secondary)] transition-colors"
+                      >
+                        <FileText className="h-3 w-3 shrink-0" strokeWidth={1.9} />
+                        <span>Abstract</span>
+                      </button>
+                    )}
                     {pub.doiUrl && (
                       <a
                         href={pub.doiUrl}
@@ -460,6 +504,130 @@ export const Publications: React.FC = () => {
           </a>
         </div>
       </div>
+
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {activeAbstractPub && (
+              <motion.div
+                key="pub-abstract-backdrop"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="pub-abstract-title"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: prefersReducedMotion ? 0.01 : 0.2, ease: 'easeOut' }}
+                onClick={() => setActiveAbstractPub(null)}
+                className="fixed inset-0 z-50 flex items-center justify-center bg-[#06131F]/60 px-4 py-6 backdrop-blur-sm"
+              >
+                <motion.div
+                  key="pub-abstract-dialog"
+                  initial={prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }}
+                  transition={{ duration: prefersReducedMotion ? 0.01 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl"
+                >
+                  {/* Modal Header */}
+                  <div className="flex items-center justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--bg-band)]/60 px-6 py-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--brand-secondary)]">
+                        <FileText className="h-3.5 w-3.5" strokeWidth={2} />
+                        <span>Paper Abstract</span>
+                      </span>
+                      {activeAbstractPub.year && (
+                        <span className="rounded-md bg-[var(--brand-primary)] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[var(--bg-surface)]">
+                          {activeAbstractPub.year}
+                        </span>
+                      )}
+                      <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--text-muted)]">
+                        {activeAbstractPub.publicationType}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveAbstractPub(null)}
+                      aria-label="Close abstract reader"
+                      className="tactile-btn inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:border-[var(--brand-secondary)] hover:text-[var(--text-primary)]"
+                    >
+                      <X className="h-4 w-4" strokeWidth={1.75} />
+                    </button>
+                  </div>
+
+                  {/* Scrollable Abstract Content */}
+                  <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+                    <div className="space-y-2">
+                      <h3
+                        id="pub-abstract-title"
+                        className="font-display text-lg sm:text-xl font-bold leading-snug text-[var(--text-primary)]"
+                      >
+                        {activeAbstractPub.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm leading-relaxed text-[var(--text-muted)]">
+                        {activeAbstractPub.authors.join(', ')}
+                      </p>
+                      {activeAbstractPub.journal && (
+                        <p className="font-mono text-xs font-medium text-[var(--brand-primary)]">
+                          {activeAbstractPub.journal}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)]/65 p-4 sm:p-5">
+                      <span className="mb-2 block font-mono text-[10.5px] font-semibold uppercase tracking-widest text-[var(--brand-secondary)]">
+                        Abstract
+                      </span>
+                      <p className="whitespace-pre-line text-sm sm:text-[15px] leading-[1.78] text-[var(--text-primary)]">
+                        {activeAbstractPub.abstract}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Modal Footer */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-band)]/40 px-6 py-3.5">
+                    <div className="flex flex-wrap items-center gap-4">
+                      {activeAbstractPub.doiUrl && (
+                        <a
+                          href={activeAbstractPub.doiUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--brand-tertiary)] hover:underline"
+                        >
+                          <span>DOI</span>
+                          <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        </a>
+                      )}
+                      {activeAbstractPub.scholarUrl && (
+                        <a
+                          href={activeAbstractPub.scholarUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--brand-secondary)] hover:underline"
+                        >
+                          <GoogleScholarIcon className="h-3.5 w-3.5 shrink-0" />
+                          <span>Google Scholar</span>
+                          <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        </a>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveAbstractPub(null)}
+                      className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 font-mono text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-secondary)] transition-colors"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
     </section>
   );
 };

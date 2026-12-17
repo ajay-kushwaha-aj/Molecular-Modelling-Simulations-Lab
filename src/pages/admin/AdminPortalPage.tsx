@@ -13,6 +13,7 @@ import {
   type UsageStatsPayload,
 } from '../../lib/cmsApi';
 import { SeoHead } from '../../components/common/SeoHead';
+import { useCmsData } from '../../context/CmsDataContext';
 import { AdminSidebar, type AdminSidebarCounts, type AdminTabId } from '../../components/admin/AdminSidebar';
 import { AdminTopBar } from '../../components/admin/AdminTopBar';
 import { AdminOverviewTab } from '../../components/admin/AdminOverviewTab';
@@ -46,6 +47,7 @@ type SettingsSubTab = 'settings' | 'homepage' | 'contact' | 'governance';
 export const AdminPortalPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { refresh: refreshPublicCms } = useCmsData();
   const [user, setUser] = useState<AdminUser | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -212,12 +214,13 @@ export const AdminPortalPage: React.FC = () => {
       ]);
       setDashboard(dash);
       setPublications(pubRes.items);
+      void refreshPublicCms();
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Google Scholar sync failed.', 'error');
     } finally {
       setSyncingScholar(false);
     }
-  }, [syncingScholar, notify]);
+  }, [syncingScholar, notify, refreshPublicCms]);
 
   const handleQuickCreate = useCallback(
     (tab: 'publications' | 'people' | 'announcements' | 'activities') => {
