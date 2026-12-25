@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import gsap from 'gsap';
@@ -27,9 +27,7 @@ import {
   type MoleculeType,
 } from '../data/labData';
 import { useCmsData } from '../context/CmsDataContext';
-const MolecularStage = lazy(() =>
-  import('../components/three/MolecularStage').then((m) => ({ default: m.MolecularStage }))
-);
+import { HeroSilkVideo } from '../components/common/HeroSilkVideo';
 import { RotatingHeroWord } from '../components/common/RotatingHeroWord';
 import { SeoHead } from '../components/common/SeoHead';
 import { GoogleScholarIcon } from '../components/common/GoogleScholarIcon';
@@ -48,7 +46,7 @@ const PILLAR_ICONS: Record<MoleculeType, React.ReactNode> = {
 
 const METRIC_ICONS = [BookOpen, Award, FlaskConical, Landmark];
 
-export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }) => {
+export const HomePage: React.FC<HomePageProps> = ({ onSelectModel }) => {
   const navigate = useNavigate();
   const pageRef = useRef<HTMLDivElement | null>(null);
   const navTimeoutRef = useRef<number | null>(null);
@@ -173,7 +171,7 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
 
   const handlePreviewModel = (model: MoleculeType) => {
     onSelectModel(model);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigate('/research#research-3d-stage');
   };
 
   return (
@@ -299,15 +297,7 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
               transition={{ duration: 0.6, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
               className="lg:col-span-6"
             >
-              <Suspense
-                fallback={
-                  <div className="flex h-[420px] sm:h-[480px] items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]/70 font-mono text-xs text-[var(--text-muted)]">
-                    Loading 3D Molecular Stage…
-                  </div>
-                }
-              >
-                <MolecularStage activeModel={activeModel} onSelectModel={onSelectModel} />
-              </Suspense>
+              <HeroSilkVideo />
             </motion.div>
           </div>
 
@@ -391,7 +381,7 @@ export const HomePage: React.FC<HomePageProps> = ({ activeModel, onSelectModel }
                     onClick={() => handlePreviewModel(pillar.id)}
                     className="font-mono text-xs font-medium text-[var(--brand-secondary)] hover:underline"
                   >
-                    Preview 3D ↑
+                    Preview 3D →
                   </button>
                   <Link
                     to="/research"

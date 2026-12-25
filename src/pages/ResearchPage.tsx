@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, Calendar, Cpu, Layers } from 'lucide-react';
 import { MolecularStage } from '../components/three/MolecularStage';
 import { ResearchPillars } from '../components/sections/ResearchPillars';
@@ -20,6 +20,15 @@ export const ResearchPage: React.FC<ResearchPageProps> = ({
   onSelectModel,
 }) => {
   const [selectedPillarId, setSelectedPillarId] = useState<MoleculeType>('silk');
+  const { hash } = useLocation();
+
+  useEffect(() => {
+    if (hash !== '#research-3d-stage') return;
+    const timer = window.setTimeout(() => {
+      document.getElementById('research-3d-stage')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [hash]);
 
   const handleInspect3D = (model: MoleculeType) => {
     onSelectModel(model);
