@@ -211,42 +211,42 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectModel }) => {
           },
         ]}
       />
-      {/* 1. Flagship Hero + 3D Molecular Stage */}
-      <section className="relative overflow-x-clip">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 lg:pt-12 lg:pb-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 xl:gap-14 items-center">
+      {/* 1. Flagship Hero + Video Stage — fills viewport across screen ratios */}
+      <section className="relative flex min-h-[calc(100svh-69px)] flex-col justify-center overflow-x-clip">
+        <div className="mx-auto flex w-full max-w-7xl flex-col justify-center gap-[clamp(1.25rem,3.6vh,3rem)] px-4 py-[clamp(1.25rem,3.6vh,3rem)] sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 items-center gap-[clamp(1.25rem,3vh,2.5rem)] lg:grid-cols-12 xl:gap-14">
             <motion.div
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-6 flex flex-col justify-center space-y-6"
+              className="lg:col-span-6 flex flex-col justify-center space-y-[clamp(0.875rem,2.2vh,1.5rem)]"
             >
               <div className="inline-flex items-center gap-2.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 w-fit shadow-sm">
                 <span className="h-2 w-2 rounded-[2px] bg-[var(--brand-secondary)]" />
-                <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-[var(--brand-primary)]">
+                <span className="font-mono text-[10.5px] sm:text-[11px] font-medium uppercase tracking-wider text-[var(--brand-primary)]">
                   DEPT. OF SYSTEMS &amp; COMPUTATIONAL BIOLOGY · UoH
                 </span>
               </div>
 
-              <h1 className="font-display text-4xl sm:text-5xl xl:text-[3.5rem] font-bold leading-[1.08] tracking-[-0.025em] text-[var(--text-primary)]">
+              <h1 className="font-display text-[clamp(2rem,min(4.2vw,6.4vh),3.5rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[var(--text-primary)]">
                 Molecular Modelling &amp;{' '}
                 <RotatingHeroWord />{' '}
                 Lab
               </h1>
 
-              <p className="text-base sm:text-[17px] text-[#334E68] dark:text-[#A3C2DC] leading-[1.72] max-w-[540px]">
+              <p className="max-w-[540px] text-[clamp(0.92rem,min(1.25vw,2.2vh),1.0625rem)] leading-[1.62] sm:leading-[1.7] text-[#334E68] dark:text-[#A3C2DC]">
                 We use computational approaches to understand silk-based smart materials, explore
                 enzyme-driven conversion of plant biomass into biofuels, and investigate
                 biomineralization in living systems.
               </p>
 
-              <div className="flex flex-wrap items-center gap-6 pt-2">
+              <div className="flex flex-wrap items-center gap-5 sm:gap-6 pt-[clamp(0.125rem,0.8vh,0.5rem)]">
                 <Link
                   to="/research"
                   onPointerEnter={preloadResearchPage}
                   onFocus={preloadResearchPage}
                   onClick={handleExploreResearchClick}
-                  className={`group relative overflow-hidden inline-flex items-center gap-2.5 rounded-xl bg-[#0C4A6E] dark:bg-[#38BDF8] px-7 py-3.5 text-[15px] font-semibold text-white dark:text-[#06131F] shadow-md shadow-[#0C4A6E]/20 hover:bg-[#083854] dark:hover:bg-[#7DD3FC] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.96] active:shadow-sm transition-all duration-150 select-none ${
+                  className={`group relative overflow-hidden inline-flex items-center gap-2.5 rounded-xl bg-[#0C4A6E] dark:bg-[#38BDF8] px-6 sm:px-7 py-3 sm:py-3.5 text-[14.5px] sm:text-[15px] font-semibold text-white dark:text-[#06131F] shadow-md shadow-[#0C4A6E]/20 hover:bg-[#083854] dark:hover:bg-[#7DD3FC] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.96] active:shadow-sm transition-all duration-150 select-none ${
                     exploreClickEffect
                       ? 'scale-[0.96] translate-y-0 shadow-sm ring-2 ring-[#0284C7]/55 dark:ring-[#7DD3FC]/65 ring-offset-2 ring-offset-[var(--bg-page)]'
                       : ''
@@ -286,7 +286,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectModel }) => {
                 </Link>
               </div>
 
-              <div className="pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-[var(--text-muted)]">
+              <div className="pt-[clamp(0.5rem,1.2vh,0.75rem)] border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-[var(--text-muted)]">
                 <span>PI: {LAB_IDENTITY.piName} · {LAB_IDENTITY.school} · UoH</span>
               </div>
             </motion.div>
@@ -302,22 +302,22 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectModel }) => {
           </div>
 
           {/* Unified Compact Horizontal KPI Strip */}
-          <div className="gsap-hero-metrics-grid mt-10 lg:mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="gsap-hero-metrics-grid grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {HERO_METRICS.map((metric, idx) => {
               const Icon = METRIC_ICONS[idx % METRIC_ICONS.length];
               return (
                 <div
                   key={metric.label}
-                  className="gsap-hero-metric bg-white dark:bg-[#0C2134] border border-[#C2E1F7] dark:border-[#183650] rounded-xl px-5 py-4 shadow-sm flex items-center gap-3.5 text-left"
+                  className="gsap-hero-metric bg-white dark:bg-[#0C2134] border border-[#C2E1F7] dark:border-[#183650] rounded-xl px-4 sm:px-5 py-[clamp(0.625rem,1.6vh,1rem)] shadow-sm flex items-center gap-3 sm:gap-3.5 text-left"
                 >
-                  <div className="w-10 h-10 rounded-lg bg-[#E8F6FF] dark:bg-[#102A43] text-[#0C4A6E] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-[#E8F6FF] dark:bg-[#102A43] text-[#0C4A6E] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
                     <Icon className="h-[18px] w-[18px]" strokeWidth={1.9} />
                   </div>
                   <div className="min-w-0">
                     <span className="block text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] truncate">
                       {metric.label}
                     </span>
-                    <div className="text-lg sm:text-xl font-bold font-display text-[var(--text-primary)] leading-tight mt-0.5 truncate">
+                    <div className="text-base sm:text-xl font-bold font-display text-[var(--text-primary)] leading-tight mt-0.5 truncate">
                       {metric.value}
                     </div>
                     <span className="block text-[11px] text-[var(--text-muted)] truncate mt-0.5">

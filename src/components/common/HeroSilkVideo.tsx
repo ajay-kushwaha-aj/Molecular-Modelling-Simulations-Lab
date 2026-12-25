@@ -92,7 +92,7 @@ export const HeroSilkVideo: React.FC = () => {
       ref={containerRef}
       role="region"
       aria-label="Spider silk to molecular structure simulation video"
-      className="group relative aspect-video w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#090D12] shadow-lg"
+      className="group relative mx-auto aspect-video max-h-[54svh] w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#090D12] shadow-lg"
     >
       <video
         ref={videoRef}
