@@ -6,6 +6,7 @@ import {
   FolderOpen,
   Image as ImageIcon,
   LayoutGrid,
+  Loader2,
   LogOut,
   Mail,
   PanelLeftClose,
@@ -45,6 +46,7 @@ interface AdminSidebarProps {
   counts: AdminSidebarCounts;
   user: AdminUser;
   onLogout: () => void;
+  loggingOut?: boolean;
   mobileOpen: boolean;
   onCloseMobile: () => void;
   collapsed: boolean;
@@ -110,6 +112,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   counts,
   user,
   onLogout,
+  loggingOut = false,
   mobileOpen,
   onCloseMobile,
   collapsed,
@@ -320,7 +323,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
         </div>
 
         {/* Bottom PI Profile Footer — avatar & sign-out aligned on left rail so both work when contracted or expanded */}
-        <div className="border-t border-[var(--admin-border)] px-3 py-3">
+        <div className="shrink-0 border-t border-[var(--admin-border)] px-3 py-3">
           <div className="space-y-1.5">
             <div
               className={`flex items-center gap-3 overflow-hidden rounded-xl border px-[5px] py-1.5 transition-colors duration-200 ${
@@ -355,17 +358,23 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             <button
               type="button"
               onClick={onLogout}
-              title="Sign Out"
-              aria-label="Sign Out"
-              className="flex h-9 w-full items-center gap-3 overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-canvas)]/60 px-[5px] text-xs font-medium text-[var(--admin-text-secondary)] transition-colors duration-150 hover:border-[var(--admin-danger)]/40 hover:bg-[var(--admin-danger-soft)] hover:text-[var(--admin-danger)]"
+              disabled={loggingOut}
+              aria-busy={loggingOut}
+              title={loggingOut ? 'Signing out…' : 'Sign Out'}
+              aria-label={loggingOut ? 'Signing out' : 'Sign Out'}
+              className="relative z-10 flex h-9 w-full cursor-pointer items-center gap-3 overflow-hidden rounded-xl border border-[var(--admin-border)] bg-[var(--admin-canvas)] px-[5px] text-xs font-semibold text-[var(--admin-text)] transition-colors duration-150 hover:border-[var(--admin-danger)] hover:bg-[var(--admin-danger-soft)] hover:text-[var(--admin-danger)] disabled:cursor-wait disabled:opacity-70"
             >
               <span className="flex h-full w-9 shrink-0 items-center justify-center">
-                <LogOut className="h-4 w-4" />
+                {loggingOut ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <LogOut className="h-4 w-4" />
+                )}
               </span>
               <span
                 className={`whitespace-nowrap transition-all duration-200 ease-out ${labelOpacityClass}`}
               >
-                Sign Out
+                {loggingOut ? 'Signing out…' : 'Sign Out'}
               </span>
             </button>
           </div>

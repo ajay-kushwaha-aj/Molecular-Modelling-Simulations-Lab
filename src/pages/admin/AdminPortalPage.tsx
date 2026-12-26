@@ -98,6 +98,7 @@ export const AdminPortalPage: React.FC = () => {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const [toast, setToast] = useState<{
     message: string;
@@ -260,8 +261,21 @@ export const AdminPortalPage: React.FC = () => {
   );
 
   const handleLogout = async () => {
-    await logoutAdmin();
-    navigate('/admin/login', { replace: true });
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await logoutAdmin();
+      navigate('/admin/login', { replace: true });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('401') || msg.includes('Not authenticated')) {
+        navigate('/admin/login', { replace: true });
+        return;
+      }
+      notify(msg || 'Unable to sign out. Please try again.', 'error');
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   if (checkingAuth) {
@@ -348,6 +362,7 @@ export const AdminPortalPage: React.FC = () => {
         counts={counts}
         user={user}
         onLogout={() => void handleLogout()}
+        loggingOut={loggingOut}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
         collapsed={sidebarCollapsed}

@@ -327,7 +327,7 @@ export const AdminPublicationsTab: React.FC<AdminPublicationsTabProps> = ({
             return (
               <article
                 key={id}
-                className="relative flex flex-col gap-4 rounded-2xl border border-[var(--admin-border-strong)]/65 bg-[var(--admin-surface)] p-5 shadow-sm shadow-black/5 dark:shadow-black/25 transition-transform duration-150 ease-out hover:-translate-y-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+                className="relative flex flex-col gap-4 rounded-2xl border border-[var(--admin-border-strong)]/65 bg-[var(--admin-surface)] p-5 shadow-sm shadow-black/5 dark:shadow-black/25 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
               >
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
