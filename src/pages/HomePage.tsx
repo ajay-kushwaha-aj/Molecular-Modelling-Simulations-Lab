@@ -65,7 +65,24 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectModel }) => {
     researchPillars: RESEARCH_PILLARS,
     publications: PUBLICATIONS,
   } = useCmsData();
-  const recentPubs = PUBLICATIONS.slice(0, 2);
+  const recentPubs = React.useMemo(() => {
+    return [...PUBLICATIONS]
+      .sort((a, b) => {
+        const yearDiff = (b.year ?? 0) - (a.year ?? 0);
+        if (yearDiff !== 0) return yearDiff;
+
+        const aRaw = (a as typeof a & { publishedAt?: string | null; createdAt?: string | null });
+        const bRaw = (b as typeof b & { publishedAt?: string | null; createdAt?: string | null });
+        const aTime = aRaw.publishedAt || aRaw.createdAt ? Date.parse(String(aRaw.publishedAt || aRaw.createdAt).replace(' ', 'T')) : 0;
+        const bTime = bRaw.publishedAt || bRaw.createdAt ? Date.parse(String(bRaw.publishedAt || bRaw.createdAt).replace(' ', 'T')) : 0;
+        if (Number.isFinite(aTime) && Number.isFinite(bTime) && bTime !== aTime) {
+          return bTime - aTime;
+        }
+
+        return (b.citations ?? 0) - (a.citations ?? 0);
+      })
+      .slice(0, 2);
+  }, [PUBLICATIONS]);
 
   useEffect(() => {
     const root = pageRef.current;
@@ -709,7 +726,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectModel }) => {
 
                   <h3 className="font-display text-xl sm:text-2xl font-bold text-[var(--text-primary)] leading-snug">
                     <a
-                      href={pub.doiUrl ?? pub.scholarUrl}
+                      href={pub.doiUrl || pub.scholarUrl || LAB_IDENTITY.googleScholarUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="hover:text-[var(--brand-secondary)] transition-colors"
@@ -734,7 +751,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectModel }) => {
                     <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
                   </Link>
                   <a
-                    href={pub.doiUrl ?? pub.scholarUrl ?? LAB_IDENTITY.googleScholarUrl}
+                    href={pub.doiUrl || pub.scholarUrl || LAB_IDENTITY.googleScholarUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--text-muted)] hover:text-[var(--brand-secondary)]"
