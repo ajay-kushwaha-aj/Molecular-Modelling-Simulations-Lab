@@ -31,6 +31,9 @@ import { API_BASE, fetchPublicBootstrap, resolveMediaUrl } from '../lib/cmsApi';
 
 export interface CmsState {
   source: 'static-fallback' | 'cloudflare-d1';
+  isSyncing: boolean;
+  syncError: string | null;
+  dismissSyncError: () => void;
   labIdentity: LabIdentity;
   scholarMetrics: ScholarMetrics;
   heroMetrics: HeroMetric[];
@@ -47,8 +50,13 @@ export interface CmsState {
   refresh: () => Promise<void>;
 }
 
+const BOOTSTRAP_CACHE_KEY = 'mms-lab-bootstrap-cache-v1';
+
 const DEFAULT_STATE: CmsState = {
   source: 'static-fallback',
+  isSyncing: false,
+  syncError: null,
+  dismissSyncError: () => {},
   labIdentity: LAB_IDENTITY,
   scholarMetrics: SCHOLAR_METRICS,
   heroMetrics: HERO_METRICS,
@@ -68,7 +76,7 @@ const DEFAULT_STATE: CmsState = {
 const CmsDataContext = createContext<CmsState>(DEFAULT_STATE);
 
 export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<Omit<CmsState, 'refresh'>>({
+  const [state, setState] = useState<Omit<CmsState, 'refresh' | 'isSyncing' | 'syncError' | 'dismissSyncError'>>({
     source: 'static-fallback',
     labIdentity: LAB_IDENTITY,
     scholarMetrics: SCHOLAR_METRICS,
@@ -84,15 +92,12 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     facultyProfile: FACULTY_PROFILE,
     socialLinks: SOCIAL_LINKS,
   });
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   const lastSyncRef = useRef<number>(0);
 
-  const loadFromWorker = useCallback(async () => {
-    if (!API_BASE) return;
-    try {
-      lastSyncRef.current = Date.now();
-      const data = await fetchPublicBootstrap();
-      if (!data) return;
+  const applyBootstrapData = useCallback((data: Record<string, unknown>) => {
 
       const settings = data.settings as Record<string, unknown> | null;
       const homepage = data.homepage as Record<string, unknown> | null;
@@ -428,13 +433,42 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
           activities: activities && activities.length > 0 ? activities : prev.activities,
         };
       });
-    } catch {
-      // Fall back silently to verified static labData.ts if Worker is unreachable
-    }
+  }, []);
+
+  const loadFromWorker = useCallback(
+    async (bypassCache = false) => {
+      if (!API_BASE) return;
+      setIsSyncing(true);
+      try {
+        lastSyncRef.current = Date.now();
+        const data = await fetchPublicBootstrap(bypassCache);
+        if (!data) return;
+        applyBootstrapData(data);
+        setSyncError(null);
+        try {
+          localStorage.setItem(BOOTSTRAP_CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+        } catch {
+          // Ignore quota or storage restriction errors
+        }
+      } catch (err) {
+        setSyncError(
+          err instanceof Error && err.message
+            ? `Live lab data sync unavailable (${err.message}). Showing cached content.`
+            : 'Live lab data sync unavailable. Showing cached content.'
+        );
+      } finally {
+        setIsSyncing(false);
+      }
+    },
+    [applyBootstrapData]
+  );
+
+  const dismissSyncError = useCallback(() => {
+    setSyncError(null);
   }, []);
 
   const refreshAndBroadcast = useCallback(async () => {
-    await loadFromWorker();
+    await loadFromWorker(true);
     try {
       if (typeof BroadcastChannel !== 'undefined') {
         const ch = new BroadcastChannel('mms-lab-cms-sync');
@@ -448,25 +482,40 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [loadFromWorker]);
 
   useEffect(() => {
-    void loadFromWorker();
+    // Hydrate immediately from browser cache before network revalidation
+    if (API_BASE) {
+      try {
+        const rawCached = localStorage.getItem(BOOTSTRAP_CACHE_KEY);
+        if (rawCached) {
+          const parsed = JSON.parse(rawCached) as { data?: Record<string, unknown> };
+          if (parsed?.data && typeof parsed.data === 'object') {
+            applyBootstrapData(parsed.data);
+          }
+        }
+      } catch {
+        // ignore corrupted cache entries
+      }
+    }
+
+    void loadFromWorker(false);
 
     let channel: BroadcastChannel | null = null;
     if (typeof BroadcastChannel !== 'undefined') {
       channel = new BroadcastChannel('mms-lab-cms-sync');
       channel.onmessage = () => {
-        void loadFromWorker();
+        void loadFromWorker(true);
       };
     }
 
     const onStorage = (e: StorageEvent) => {
       if (e.key === 'mms-lab-cms-sync-ts') {
-        void loadFromWorker();
+        void loadFromWorker(true);
       }
     };
 
     const onVisibilityOrFocus = () => {
       if (document.visibilityState === 'visible' && Date.now() - lastSyncRef.current > 3000) {
-        void loadFromWorker();
+        void loadFromWorker(false);
       }
     };
 
@@ -480,10 +529,18 @@ export const CmsDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
       window.removeEventListener('focus', onVisibilityOrFocus);
       document.removeEventListener('visibilitychange', onVisibilityOrFocus);
     };
-  }, [loadFromWorker]);
+  }, [loadFromWorker, applyBootstrapData]);
 
   return (
-    <CmsDataContext.Provider value={{ ...state, refresh: refreshAndBroadcast }}>
+    <CmsDataContext.Provider
+      value={{
+        ...state,
+        isSyncing,
+        syncError,
+        dismissSyncError,
+        refresh: refreshAndBroadcast,
+      }}
+    >
       {children}
     </CmsDataContext.Provider>
   );

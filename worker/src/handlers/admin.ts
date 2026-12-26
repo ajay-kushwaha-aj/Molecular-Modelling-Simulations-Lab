@@ -9,7 +9,14 @@ import {
   normalizeDoiUrl,
   sanitizeFilename,
 } from '../utils';
-import { sanitizeText, validateMagicBytes, validateSafeUrl } from '../security';
+import {
+  ALLOWED_CONTENT_STATUSES,
+  isValidEmail,
+  isValidYear,
+  sanitizeText,
+  validateMagicBytes,
+  validateSafeUrl,
+} from '../security';
 
 const ENTITY_TABLES: Record<string, string> = {
   pillars: 'research_pillars',
@@ -167,12 +174,30 @@ export async function handleUpsertEntity(
 
   // Content Editor publishing guard: only ADMIN can publish or archive; editors can only save drafts
   const requestedStatus = (body.status as string) || 'draft';
+  if (!ALLOWED_CONTENT_STATUSES.has(requestedStatus)) {
+    return errorResponse('Invalid status. Expected draft, published, or archived.', 400, corsHeaders);
+  }
   if (user.role === 'EDITOR' && requestedStatus !== 'draft') {
     return errorResponse(
       'Editors can save drafts; publishing requires Principal Investigator (ADMIN) approval.',
       403,
       corsHeaders
     );
+  }
+
+  if (entity === 'publications') {
+    if (body.year !== undefined && body.year !== null && body.year !== '' && !isValidYear(body.year)) {
+      return errorResponse('Invalid publication year. Expected integer between 1950 and 2100.', 400, corsHeaders);
+    }
+    if (body.citations !== undefined && body.citations !== null && body.citations !== '') {
+      const cit = Number(body.citations);
+      if (!Number.isFinite(cit) || cit < 0 || !Number.isInteger(cit)) {
+        return errorResponse('Citations count must be a non-negative integer.', 400, corsHeaders);
+      }
+    }
+  }
+  if (entity === 'people' && body.email && !isValidEmail(body.email)) {
+    return errorResponse('Invalid email address in team profile.', 400, corsHeaders);
   }
 
   const recordId = id || (body.id as string) || `${entity}-${crypto.randomUUID().slice(0, 8)}`;

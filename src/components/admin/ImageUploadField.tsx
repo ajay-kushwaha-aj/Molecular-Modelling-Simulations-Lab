@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { Image as ImageIcon, Upload } from 'lucide-react';
 import { resolveMediaUrl, uploadMediaAdmin } from '../../lib/cmsApi';
 import { compressImageIfNeeded } from '../../utils/imageCompress';
+import { validatePostCompressionFile, validatePreUploadFile } from '../../utils/uploadValidation';
 
 interface ImageUploadFieldProps {
   label: string;
   value: string;
   folder: string;
   onChange: (nextUrl: string) => void;
-  onNotify?: (msg: string) => void;
+  onNotify?: (msg: string, variant?: 'success' | 'error') => void;
 }
 
 export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
@@ -23,15 +24,28 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawFile = e.target.files?.[0];
     if (!rawFile) return;
+
+    const preCheck = validatePreUploadFile(rawFile, { allowPdf: true });
+    if (!preCheck.ok) {
+      onNotify?.(preCheck.error || 'Unsupported file.', 'error');
+      e.target.value = '';
+      return;
+    }
+
     setUploading(true);
     try {
       const fileToUpload = await compressImageIfNeeded(rawFile);
+      const postCheck = validatePostCompressionFile(fileToUpload);
+      if (!postCheck.ok) {
+        onNotify?.(postCheck.error || 'File exceeds size limit.', 'error');
+        return;
+      }
       const res = await uploadMediaAdmin(fileToUpload, folder, label, '');
       const url = String(res.item.public_url || '');
       onChange(url);
-      onNotify?.(`Uploaded "${fileToUpload.name}" to Cloudflare R2.`);
+      onNotify?.(`Uploaded "${fileToUpload.name}".`, 'success');
     } catch (err) {
-      onNotify?.(err instanceof Error ? err.message : 'Upload failed.');
+      onNotify?.(err instanceof Error ? err.message : 'Upload failed.', 'error');
     } finally {
       setUploading(false);
       e.target.value = '';
@@ -63,13 +77,13 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
             <span>{uploading ? 'Compressing & uploading…' : 'Click to upload photo or file'}</span>
           </div>
           <p className="mt-0.5 font-mono text-[10.5px] text-[var(--admin-text-muted)]">
-            JPG, PNG or WebP · Auto-compressed for Cloudflare D1
+            JPG, PNG, WebP (≤600 KB) or PDF (≤5 MB) · Auto-compressed
           </p>
         </div>
 
         <input
           type="file"
-          accept=".jpg,.jpeg,.png,.webp,.svg,.pdf"
+          accept=".jpg,.jpeg,.png,.webp,.pdf"
           onChange={handleFile}
           disabled={uploading}
           className="sr-only"

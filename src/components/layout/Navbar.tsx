@@ -22,6 +22,9 @@ export const Navbar: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const navRef = useRef<HTMLElement | null>(null);
   const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const mobileToggleRef = useRef<HTMLButtonElement | null>(null);
+  const mobileCloseRef = useRef<HTMLButtonElement | null>(null);
+  const mobileDrawerRef = useRef<HTMLElement | null>(null);
   const [pillStyle, setPillStyle] = useState<{
     x: number;
     y: number;
@@ -114,6 +117,22 @@ export const Navbar: React.FC = () => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setMobileOpen(false);
+        return;
+      }
+      if (e.key === 'Tab' && mobileDrawerRef.current) {
+        const focusables = mobileDrawerRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not(:disabled), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     const handleMediaResize = () => {
@@ -122,14 +141,38 @@ export const Navbar: React.FC = () => {
       }
     };
 
+    const focusTimer = window.setTimeout(() => {
+      mobileCloseRef.current?.focus();
+    }, 30);
+
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('resize', handleMediaResize);
     return () => {
+      window.clearTimeout(focusTimer);
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('resize', handleMediaResize);
+      mobileToggleRef.current?.focus();
     };
   }, [mobileOpen]);
+
+  const handleDesktopNavKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    const activeEl = document.activeElement;
+    const currentIndex = itemRefs.current.findIndex((el) => el === activeEl);
+    if (currentIndex < 0) return;
+
+    let nextIndex = -1;
+    if (e.key === 'ArrowRight') nextIndex = (currentIndex + 1) % NAV_ITEMS.length;
+    else if (e.key === 'ArrowLeft')
+      nextIndex = (currentIndex - 1 + NAV_ITEMS.length) % NAV_ITEMS.length;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = NAV_ITEMS.length - 1;
+
+    if (nextIndex >= 0) {
+      e.preventDefault();
+      itemRefs.current[nextIndex]?.focus();
+    }
+  };
 
   const mobileDrawer =
     typeof document !== 'undefined'
@@ -149,6 +192,7 @@ export const Navbar: React.FC = () => {
             )}
             {mobileOpen && (
               <motion.aside
+                ref={mobileDrawerRef}
                 key="mobile-nav-drawer"
                 id="mobile-nav-drawer"
                   role="dialog"
@@ -178,6 +222,7 @@ export const Navbar: React.FC = () => {
                       Navigation
                     </span>
                     <button
+                      ref={mobileCloseRef}
                       type="button"
                       onClick={() => setMobileOpen(false)}
                       aria-label="Close navigation menu"
@@ -258,6 +303,7 @@ export const Navbar: React.FC = () => {
         <nav
           ref={navRef}
           aria-label="Primary Navigation"
+          onKeyDown={handleDesktopNavKeyDown}
           className="relative hidden lg:flex items-center gap-0.5 xl:gap-1"
         >
           {pillStyle && (
@@ -319,6 +365,7 @@ export const Navbar: React.FC = () => {
           </button>
 
           <button
+            ref={mobileToggleRef}
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}

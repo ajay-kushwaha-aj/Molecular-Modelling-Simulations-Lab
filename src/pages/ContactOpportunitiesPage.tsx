@@ -20,6 +20,7 @@ import { LAB_IDENTITY } from '../data/labData';
 import { PageHeader } from '../components/common/PageHeader';
 import { SeoHead } from '../components/common/SeoHead';
 import { SocialLinks } from '../components/common/SocialLinks';
+import { useToast } from '../context/ToastContext';
 
 const OPPORTUNITY_TRACKS = [
   {
@@ -62,6 +63,7 @@ const RESEARCH_TOPICS = [
 
 export const ContactOpportunitiesPage: React.FC = () => {
   const prefersReducedMotion = useReducedMotion();
+  const { showToast } = useToast();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [position, setPosition] = useState('');
@@ -97,9 +99,10 @@ export const ContactOpportunitiesPage: React.FC = () => {
     try {
       await navigator.clipboard.writeText(LAB_IDENTITY.email);
       setCopiedEmail(true);
+      showToast({ message: 'Laboratory email copied to clipboard.', variant: 'success' });
       window.setTimeout(() => setCopiedEmail(false), 2000);
     } catch {
-      // Fallback handled by mailto link
+      showToast({ message: 'Could not copy email. Please select it manually.', variant: 'error' });
     }
   };
 
@@ -109,9 +112,10 @@ export const ContactOpportunitiesPage: React.FC = () => {
     try {
       await navigator.clipboard.writeText(formatted);
       setCopiedEnquiry(true);
+      showToast({ message: 'Enquiry draft copied to clipboard.', variant: 'success' });
       window.setTimeout(() => setCopiedEnquiry(false), 2000);
     } catch {
-      // ignore clipboard errors
+      showToast({ message: 'Could not copy draft text.', variant: 'error' });
     }
   };
 

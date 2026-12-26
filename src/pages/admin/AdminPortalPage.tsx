@@ -23,7 +23,7 @@ import { AdminPublicationsTab } from '../../components/admin/AdminPublicationsTa
 import { AdminGrantsTab } from '../../components/admin/AdminGrantsTab';
 import { AdminActivitiesTab } from '../../components/admin/AdminActivitiesTab';
 import { AdminAuditLogsTab } from '../../components/admin/AdminAuditLogsTab';
-import { AdminToast } from '../../components/admin/AdminToast';
+import { AdminToast, type AdminToastAction } from '../../components/admin/AdminToast';
 import {
   AdminGovernancePanel,
   AdminMediaPanel,
@@ -94,10 +94,13 @@ export const AdminPortalPage: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  const [toast, setToast] = useState<{ message: string; variant: 'success' | 'error' } | null>(
-    null
-  );
+  const [toast, setToast] = useState<{
+    message: string;
+    variant: 'success' | 'error';
+    action?: AdminToastAction;
+  } | null>(null);
   const [dashboard, setDashboard] = useState<DashboardPayload | null>(null);
+  const [dashboardError, setDashboardError] = useState<string | null>(null);
   const [usage, setUsage] = useState<UsageStatsPayload | null>(null);
   const [syncingScholar, setSyncingScholar] = useState(false);
 
@@ -109,6 +112,8 @@ export const AdminPortalPage: React.FC = () => {
   const [mediaCount, setMediaCount] = useState<number | undefined>(undefined);
   const [loadedEntities, setLoadedEntities] = useState<Record<string, boolean>>({});
   const [loadingEntity, setLoadingEntity] = useState<string | null>(null);
+  const [entityError, setEntityError] = useState<string | null>(null);
+  const [entityRetryNonce, setEntityRetryNonce] = useState(0);
 
   const [createSignals, setCreateSignals] = useState({
     announcements: 0,
@@ -117,9 +122,12 @@ export const AdminPortalPage: React.FC = () => {
     activities: 0,
   });
 
-  const notify = useCallback((message: string, variant: 'success' | 'error' = 'success') => {
-    setToast({ message, variant });
-  }, []);
+  const notify = useCallback(
+    (message: string, variant: 'success' | 'error' = 'success', action?: AdminToastAction) => {
+      setToast({ message, variant, action });
+    },
+    []
+  );
 
   const verifySession = useCallback(() => {
     setCheckingAuth(true);
@@ -149,20 +157,33 @@ export const AdminPortalPage: React.FC = () => {
     verifySession();
   }, [verifySession]);
 
-  // Initial load: only lightweight dashboard stats (1 call) + usage in background
-  useEffect(() => {
-    if (!user) return;
+  const loadDashboardStats = useCallback(() => {
+    setDashboardError(null);
     fetchAdminDashboard()
-      .then(setDashboard)
-      .catch(() => {});
+      .then((res) => {
+        setDashboard(res);
+        setDashboardError(null);
+      })
+      .catch((err: unknown) => {
+        setDashboardError(
+          err instanceof Error ? err.message : 'Unable to load dashboard statistics.'
+        );
+      });
     fetchUsageStats()
       .then(setUsage)
       .catch(() => {});
-  }, [user]);
+  }, []);
+
+  // Initial load: only lightweight dashboard stats (1 call) + usage in background
+  useEffect(() => {
+    if (!user) return;
+    loadDashboardStats();
+  }, [user, loadDashboardStats]);
 
   // On-demand entity loading when a tab is opened
   useEffect(() => {
     if (!user) return;
+    setEntityError(null);
     if (
       activeTab !== 'announcements' &&
       activeTab !== 'publications' &&
@@ -185,10 +206,13 @@ export const AdminPortalPage: React.FC = () => {
         if (activeTab === 'projects') setProjects(res.items);
         if (activeTab === 'activities') setActivities(res.items);
         setLoadedEntities((prev) => ({ ...prev, [activeTab]: true }));
+        setEntityError(null);
       })
       .catch((err) => {
         if (active) {
-          notify(err instanceof Error ? err.message : `Failed to load ${activeTab}.`, 'error');
+          const msg = err instanceof Error ? err.message : `Failed to load ${activeTab}.`;
+          setEntityError(msg);
+          notify(msg, 'error');
         }
       })
       .finally(() => {
@@ -198,7 +222,7 @@ export const AdminPortalPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [user, activeTab, loadedEntities, notify]);
+  }, [user, activeTab, loadedEntities, entityRetryNonce, notify]);
 
   const handleSyncScholar = useCallback(async () => {
     if (syncingScholar) return;
@@ -336,6 +360,41 @@ export const AdminPortalPage: React.FC = () => {
             sidebarCollapsed ? 'max-w-7xl' : 'max-w-6xl'
           }`}
         >
+          {activeTab === 'overview' && dashboardError && (
+            <div
+              role="alert"
+              className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300"
+            >
+              <span>{dashboardError}</span>
+              <button
+                type="button"
+                onClick={loadDashboardStats}
+                className="rounded-lg border border-rose-500/35 bg-[var(--admin-surface)] px-3 py-1.5 font-semibold hover:bg-[var(--admin-hover)]"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {entityError && (
+            <div
+              role="alert"
+              className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300"
+            >
+              <span>{entityError}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setEntityError(null);
+                  setEntityRetryNonce((n) => n + 1);
+                }}
+                className="rounded-lg border border-rose-500/35 bg-[var(--admin-surface)] px-3 py-1.5 font-semibold hover:bg-[var(--admin-hover)]"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
           {activeTab === 'overview' && (
             <AdminOverviewTab
               dashboard={dashboard}
@@ -476,6 +535,7 @@ export const AdminPortalPage: React.FC = () => {
       <AdminToast
         message={toast?.message ?? null}
         variant={toast?.variant ?? 'success'}
+        action={toast?.action}
         onDismiss={() => setToast(null)}
       />
     </div>

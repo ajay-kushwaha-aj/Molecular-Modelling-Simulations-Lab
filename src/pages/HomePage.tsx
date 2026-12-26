@@ -28,6 +28,7 @@ import {
 } from '../data/labData';
 import { useCmsData } from '../context/CmsDataContext';
 import { HeroSilkVideo } from '../components/common/HeroSilkVideo';
+import { isFeatureEnabled } from '../lib/featureFlags';
 import { RotatingHeroWord } from '../components/common/RotatingHeroWord';
 import { SeoHead } from '../components/common/SeoHead';
 import { GoogleScholarIcon } from '../components/common/GoogleScholarIcon';
@@ -297,7 +298,17 @@ export const HomePage: React.FC<HomePageProps> = ({ onSelectModel }) => {
               transition={{ duration: 0.6, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
               className="lg:col-span-6"
             >
-              <HeroSilkVideo />
+              {isFeatureEnabled('heroVideo') ? (
+                <HeroSilkVideo />
+              ) : (
+                <div className="relative mx-auto aspect-video max-h-[54svh] w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#090D12] shadow-lg">
+                  <img
+                    src="/hero-silk-poster.jpg"
+                    alt="Spider silk web leading to molecular structure"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              )}
             </motion.div>
           </div>
 

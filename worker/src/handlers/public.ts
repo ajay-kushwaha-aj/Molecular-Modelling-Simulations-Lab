@@ -1,5 +1,6 @@
 import type { Env } from '../env';
-import { errorResponse, jsonResponse } from '../utils';
+import { SECURITY_HEADERS, sha256Hex } from '../security';
+import { errorResponse } from '../utils';
 
 function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
   if (!raw) return fallback;
@@ -12,7 +13,8 @@ function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
 
 export async function handlePublicBootstrap(
   env: Env,
-  corsHeaders: Record<string, string>
+  corsHeaders: Record<string, string>,
+  request?: Request
 ): Promise<Response> {
   const [
     settingsRow,
@@ -137,9 +139,35 @@ export async function handlePublicBootstrap(
       : null,
   };
 
-  return jsonResponse(payload, 200, {
-    ...corsHeaders,
-    'Cache-Control': 'no-store, must-revalidate',
+  const serialized = JSON.stringify(payload);
+  const hash = (await sha256Hex(serialized)).slice(0, 20);
+  const etag = `"${hash}"`;
+  const url = request ? new URL(request.url) : null;
+  const bypassCache = Boolean(url && url.searchParams.has('_ts'));
+
+  const cacheHeaders: Record<string, string> = bypassCache
+    ? { 'Cache-Control': 'no-store, must-revalidate', ETag: etag }
+    : { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=300', ETag: etag };
+
+  if (!bypassCache && request?.headers.get('If-None-Match') === etag) {
+    return new Response(null, {
+      status: 304,
+      headers: {
+        ...SECURITY_HEADERS,
+        ...corsHeaders,
+        ...cacheHeaders,
+      },
+    });
+  }
+
+  return new Response(serialized, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      ...SECURITY_HEADERS,
+      ...corsHeaders,
+      ...cacheHeaders,
+    },
   });
 }
 

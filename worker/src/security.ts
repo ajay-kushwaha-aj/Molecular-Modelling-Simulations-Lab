@@ -5,9 +5,12 @@ const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 const LOCKOUT_MS = 15 * 60 * 1000; // 15 minutes
 
 export const SECURITY_HEADERS: Record<string, string> = {
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
 };
 
 export async function sha256Hex(input: string): Promise<string> {
@@ -133,33 +136,63 @@ export function verifyAllowedOrigin(request: Request, env: Env): boolean {
     return true;
   }
 
+  // Defense-in-depth: reject cross-site Fetch Metadata requests immediately
+  const secFetchSite = request.headers.get('Sec-Fetch-Site');
   const selfOrigin = new URL(request.url).origin;
-  const allowedOrigins = new Set(
-    [
-      selfOrigin,
-      ...(env.ALLOWED_ORIGIN || '')
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
-    ]
-  );
+  const allowedOrigins = new Set([
+    selfOrigin,
+    ...(env.ALLOWED_ORIGIN || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  ]);
 
   const originHeader = request.headers.get('Origin');
   if (originHeader) {
-    return allowedOrigins.has(originHeader);
-  }
-
-  const refererHeader = request.headers.get('Referer');
-  if (refererHeader) {
-    try {
-      return allowedOrigins.has(new URL(refererHeader).origin);
-    } catch {
+    if (!allowedOrigins.has(originHeader)) return false;
+  } else {
+    const refererHeader = request.headers.get('Referer');
+    if (refererHeader) {
+      try {
+        if (!allowedOrigins.has(new URL(refererHeader).origin)) return false;
+      } catch {
+        return false;
+      }
+    } else {
       return false;
     }
   }
 
-  return false;
+  if (secFetchSite === 'cross-site' && (!originHeader || !allowedOrigins.has(originHeader))) {
+    return false;
+  }
+
+  return true;
 }
+
+export function verifyCsrfHeader(request: Request): boolean {
+  if (request.method === 'GET' || request.method === 'HEAD' || request.method === 'OPTIONS') {
+    return true;
+  }
+  const requestedWith = request.headers.get('X-Requested-With');
+  return requestedWith === 'fetch' || requestedWith === 'XMLHttpRequest';
+}
+
+export function isValidEmail(email: unknown): boolean {
+  if (typeof email !== 'string') return false;
+  const trimmed = email.trim();
+  if (!trimmed || trimmed.length > 254) return false;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed);
+}
+
+export function isValidYear(year: unknown): boolean {
+  if (year === null || year === undefined || year === '') return true;
+  const num = Number(year);
+  return Number.isInteger(num) && num >= 1950 && num <= 2100;
+}
+
+export const ALLOWED_CONTENT_STATUSES = new Set(['draft', 'published', 'archived']);
+export const ALLOWED_ADMIN_ROLES = new Set(['ADMIN', 'EDITOR']);
 
 export function sanitizeText(value: unknown, maxLength = 3000): string {
   if (value === null || value === undefined) return '';

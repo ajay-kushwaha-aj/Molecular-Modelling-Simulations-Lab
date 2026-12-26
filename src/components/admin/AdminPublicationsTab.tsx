@@ -7,6 +7,7 @@ import {
 } from '../../lib/cmsApi';
 import { useCmsData } from '../../context/CmsDataContext';
 import { AdminSlideDrawer } from './AdminSlideDrawer';
+import { validateCsvFile } from '../../utils/uploadValidation';
 import { AdminConfirmModal } from './AdminConfirmModal';
 import { AdminSwitch } from './AdminSwitch';
 
@@ -183,6 +184,12 @@ export const AdminPublicationsTab: React.FC<AdminPublicationsTabProps> = ({
   const handleCsvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const csvCheck = validateCsvFile(file);
+    if (!csvCheck.ok) {
+      onNotify(csvCheck.error || 'Invalid CSV file.', 'error');
+      e.target.value = '';
+      return;
+    }
     try {
       const text = await file.text();
       const lines = text.split(/\r?\n/).filter(Boolean);

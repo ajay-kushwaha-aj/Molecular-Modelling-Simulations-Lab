@@ -25,17 +25,25 @@ import {
   getCorsHeaders,
   isValidDoiUrl,
   jsonResponse,
+  readJsonObject,
   recordAudit,
   recordRevision,
 } from './utils';
 import {
+  ALLOWED_ADMIN_ROLES,
+  ALLOWED_CONTENT_STATUSES,
   checkLoginRateLimit,
   clearLoginAttempts,
   getClientIp,
   getClientIpHash,
+  isValidEmail,
+  isValidYear,
   recordFailedLogin,
   recordSecurityEvent,
+  sanitizeText,
+  validateSafeUrl,
   verifyAllowedOrigin,
+  verifyCsrfHeader,
 } from './security';
 
 export default {
@@ -65,14 +73,74 @@ export default {
       if (!verifyAllowedOrigin(request, env)) {
         return errorResponse('Forbidden: Cross-site request origin rejected.', 403, noStoreHeaders);
       }
-      // 1. Health Check
+      if (!verifyCsrfHeader(request)) {
+        return errorResponse('Forbidden: Missing required CSRF protection header.', 403, noStoreHeaders);
+      }
+      // 1. Health Check (probes D1 database connectivity and R2 binding)
       if (path === '/api/health' && request.method === 'GET') {
-        return jsonResponse({ status: 'ok', service: 'mms-lab-cms-worker' }, 200, cors);
+        const startedAt = Date.now();
+        let dbStatus: 'ok' | 'error' = 'ok';
+        let dbLatencyMs = 0;
+        try {
+          await env.DB.prepare('SELECT 1').first();
+          dbLatencyMs = Date.now() - startedAt;
+        } catch {
+          dbStatus = 'error';
+          dbLatencyMs = Date.now() - startedAt;
+        }
+        const healthy = dbStatus === 'ok';
+        return jsonResponse(
+          {
+            status: healthy ? 'ok' : 'degraded',
+            service: 'mms-lab-cms-worker',
+            environment: env.ENVIRONMENT || 'production',
+            timestamp: new Date().toISOString(),
+            checks: {
+              database: { status: dbStatus, latencyMs: dbLatencyMs },
+              mediaBucket: { configured: Boolean(env.MEDIA_BUCKET) },
+            },
+          },
+          healthy ? 200 : 503,
+          { ...cors, 'Cache-Control': 'no-store' }
+        );
+      }
+
+      // 1b. Client Error Telemetry (sanitized structured logging for Cloudflare Observability)
+      if (path === '/api/public/telemetry/error' && request.method === 'POST') {
+        const parsedTelemetry = await readJsonObject(request);
+        if (!parsedTelemetry.ok) {
+          return errorResponse(parsedTelemetry.error, 400, cors);
+        }
+        const ipHash = await getClientIpHash(request, env.SESSION_SECRET || '');
+        const message = sanitizeText(parsedTelemetry.data.message, 400);
+        const source = sanitizeText(parsedTelemetry.data.source, 120);
+        const route = sanitizeText(parsedTelemetry.data.route, 160);
+        const context = sanitizeText(parsedTelemetry.data.context, 120);
+        const stack = sanitizeText(parsedTelemetry.data.stack, 1200);
+
+        if (!message) {
+          return errorResponse('Missing error message.', 400, cors);
+        }
+
+        console.error(
+          JSON.stringify({
+            type: 'CLIENT_ERROR',
+            environment: env.ENVIRONMENT || 'production',
+            route,
+            source,
+            context,
+            message,
+            stack,
+            ipHash: ipHash.slice(0, 12),
+            timestamp: new Date().toISOString(),
+          })
+        );
+        return jsonResponse({ ok: true }, 202, { ...cors, 'Cache-Control': 'no-store' });
       }
 
       // 2. Public Bootstrap & Media Delivery
       if (path === '/api/public/bootstrap' && request.method === 'GET') {
-        return await handlePublicBootstrap(env, cors);
+        return await handlePublicBootstrap(env, cors, request);
       }
 
       if (path.startsWith('/api/media/') && request.method === 'GET') {
@@ -103,7 +171,11 @@ export default {
           );
         }
 
-        const body = (await request.json()) as { credential?: string; website_url?: string };
+        const parsedAuthBody = await readJsonObject(request);
+        if (!parsedAuthBody.ok) {
+          return errorResponse(parsedAuthBody.error, 400, noStoreHeaders);
+        }
+        const body = parsedAuthBody.data as { credential?: string; website_url?: string };
         if (body.website_url && body.website_url.trim().length > 0) {
           await recordSecurityEvent(env.DB, 'HONEYPOT_TRIGGERED', ipHash);
           return errorResponse('Invalid login request.', 400, noStoreHeaders);
@@ -252,23 +324,40 @@ export default {
 
         if (path === '/api/admin/users' && request.method === 'POST') {
           if (user.role !== 'ADMIN') return errorResponse('ADMIN role required', 403, cors);
-          const body = (await request.json()) as { email?: string; name?: string; role?: 'ADMIN' | 'EDITOR' };
-          if (!body.email || !body.name) return errorResponse('Email and name are required', 400, cors);
+          const parsedBody = await readJsonObject(request);
+          if (!parsedBody.ok) return errorResponse(parsedBody.error, 400, cors);
+          const body = parsedBody.data as { email?: string; name?: string; role?: string };
+          const cleanEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+          const cleanName = sanitizeText(body.name, 120);
+          if (!isValidEmail(cleanEmail) || !cleanName) {
+            return errorResponse('A valid email address and name are required.', 400, cors);
+          }
+          if (body.role !== undefined && !ALLOWED_ADMIN_ROLES.has(body.role)) {
+            return errorResponse('Invalid role. Expected ADMIN or EDITOR.', 400, cors);
+          }
           const id = `user-${crypto.randomUUID().slice(0, 8)}`;
           const role = body.role === 'ADMIN' ? 'ADMIN' : 'EDITOR';
           await env.DB.prepare(
             'INSERT INTO admin_users (id, email, name, role, is_active) VALUES (?, ?, ?, ?, 1)'
           )
-            .bind(id, body.email.trim().toLowerCase(), body.name.trim(), role)
+            .bind(id, cleanEmail, cleanName, role)
             .run();
-          await recordAudit(env.DB, user, 'USER_CREATE', 'admin_users', id, { email: body.email, role });
+          await recordAudit(env.DB, user, 'USER_CREATE', 'admin_users', id, { email: cleanEmail, role });
           return jsonResponse({ ok: true, id }, 201, cors);
         }
 
         if (path.startsWith('/api/admin/users/') && request.method === 'PUT') {
           if (user.role !== 'ADMIN') return errorResponse('ADMIN role required', 403, cors);
           const targetId = path.slice('/api/admin/users/'.length);
-          const body = (await request.json()) as { role?: 'ADMIN' | 'EDITOR'; is_active?: number };
+          const parsedBody = await readJsonObject(request);
+          if (!parsedBody.ok) return errorResponse(parsedBody.error, 400, cors);
+          const body = parsedBody.data as { role?: string; is_active?: number };
+          if (body.role !== undefined && !ALLOWED_ADMIN_ROLES.has(body.role)) {
+            return errorResponse('Invalid role. Expected ADMIN or EDITOR.', 400, cors);
+          }
+          if (body.is_active !== undefined && body.is_active !== 0 && body.is_active !== 1) {
+            return errorResponse('Invalid is_active value. Expected 0 or 1.', 400, cors);
+          }
           await env.DB.prepare(
             "UPDATE admin_users SET role = COALESCE(?, role), is_active = COALESCE(?, is_active), updated_at = datetime('now') WHERE id = ?"
           )
@@ -285,7 +374,17 @@ export default {
           }
           if (request.method === 'PUT') {
             if (user.role !== 'ADMIN') return errorResponse('ADMIN role required', 403, cors);
-            const body = (await request.json()) as Record<string, unknown>;
+            const parsedBody = await readJsonObject(request);
+            if (!parsedBody.ok) return errorResponse(parsedBody.error, 400, cors);
+            const body = parsedBody.data;
+            if (body.email && !isValidEmail(body.email)) {
+              return errorResponse('Invalid email address in site settings.', 400, cors);
+            }
+            for (const urlField of ['google_scholar_url', 'google_maps_url', 'google_maps_embed_url']) {
+              if (body[urlField] && !validateSafeUrl(body[urlField])) {
+                return errorResponse(`Unsafe or invalid URL in "${urlField}".`, 400, cors);
+              }
+            }
             const existing = await env.DB.prepare("SELECT * FROM site_settings WHERE id = 'default'").first();
             if (existing) {
               await recordRevision(env.DB, 'site_settings', 'default', existing, user.email, 'Updated website settings');
@@ -302,28 +401,28 @@ export default {
                WHERE id = 'default'`
             )
               .bind(
-                String(body.lab_name || ''),
-                String(body.short_name || ''),
-                String(body.tagline || ''),
-                String(body.pi_name || ''),
-                String(body.designation || ''),
-                String(body.department || ''),
-                String(body.school || ''),
-                String(body.institution || ''),
-                String(body.city_state_country || ''),
-                String(body.email || ''),
-                String(body.phone || ''),
-                String(body.office_location || ''),
-                String(body.lab_location || ''),
-                String(body.google_scholar_url || ''),
-                String(body.google_maps_url || ''),
-                String(body.google_maps_embed_url || ''),
+                sanitizeText(body.lab_name, 200),
+                sanitizeText(body.short_name, 80),
+                sanitizeText(body.tagline, 300),
+                sanitizeText(body.pi_name, 160),
+                sanitizeText(body.designation, 200),
+                sanitizeText(body.department, 200),
+                sanitizeText(body.school, 200),
+                sanitizeText(body.institution, 200),
+                sanitizeText(body.city_state_country, 200),
+                typeof body.email === 'string' ? body.email.trim() : '',
+                sanitizeText(body.phone, 60),
+                sanitizeText(body.office_location, 240),
+                sanitizeText(body.lab_location, 240),
+                String(body.google_scholar_url || '').trim(),
+                String(body.google_maps_url || '').trim(),
+                String(body.google_maps_embed_url || '').trim(),
                 JSON.stringify(body.social_links_json ?? []),
                 JSON.stringify(body.nav_items_json ?? []),
-                String(body.seo_title || ''),
-                String(body.seo_description || ''),
-                String(body.footer_description || ''),
-                String(body.copyright_text || ''),
+                sanitizeText(body.seo_title, 200),
+                sanitizeText(body.seo_description, 500),
+                sanitizeText(body.footer_description, 600),
+                sanitizeText(body.copyright_text, 240),
                 JSON.stringify(body.scholar_metrics_json ?? {}),
                 user.email
               )
@@ -339,8 +438,18 @@ export default {
             return await handleGetSingleton('homepage_content', env, cors);
           }
           if (request.method === 'PUT') {
-            const body = (await request.json()) as Record<string, unknown>;
+            const parsedBody = await readJsonObject(request);
+            if (!parsedBody.ok) return errorResponse(parsedBody.error, 400, cors);
+            const body = parsedBody.data;
             const status = (body.status as string) || 'published';
+            if (!ALLOWED_CONTENT_STATUSES.has(status)) {
+              return errorResponse('Invalid status. Expected draft, published, or archived.', 400, cors);
+            }
+            for (const ctaUrl of ['primary_cta_url', 'secondary_cta_url']) {
+              if (body[ctaUrl] && !validateSafeUrl(body[ctaUrl])) {
+                return errorResponse(`Unsafe or invalid URL in "${ctaUrl}".`, 400, cors);
+              }
+            }
             if (user.role === 'EDITOR' && status === 'published') {
               return errorResponse('Editors can save drafts; publishing requires ADMIN role.', 403, cors);
             }
@@ -358,14 +467,14 @@ export default {
                WHERE id = 'default'`
             )
               .bind(
-                String(body.hero_badge || ''),
-                String(body.hero_title || ''),
-                String(body.hero_subtitle_accent || ''),
-                String(body.hero_description || ''),
-                String(body.primary_cta_label || ''),
-                String(body.primary_cta_url || ''),
-                String(body.secondary_cta_label || ''),
-                String(body.secondary_cta_url || ''),
+                sanitizeText(body.hero_badge, 180),
+                sanitizeText(body.hero_title, 240),
+                sanitizeText(body.hero_subtitle_accent, 180),
+                sanitizeText(body.hero_description, 1000),
+                sanitizeText(body.primary_cta_label, 80),
+                String(body.primary_cta_url || '').trim(),
+                sanitizeText(body.secondary_cta_label, 80),
+                String(body.secondary_cta_url || '').trim(),
                 JSON.stringify(body.metrics_json ?? []),
                 JSON.stringify(body.sections_config_json ?? []),
                 JSON.stringify(body.highlights_json ?? []),
@@ -385,7 +494,16 @@ export default {
             return await handleGetSingleton('contact_opportunities', env, cors);
           }
           if (request.method === 'PUT') {
-            const body = (await request.json()) as Record<string, unknown>;
+            const parsedBody = await readJsonObject(request);
+            if (!parsedBody.ok) return errorResponse(parsedBody.error, 400, cors);
+            const body = parsedBody.data;
+            if (body.contact_email && !isValidEmail(body.contact_email)) {
+              return errorResponse('Invalid contact email address.', 400, cors);
+            }
+            const status = String(body.status || 'published');
+            if (!ALLOWED_CONTENT_STATUSES.has(status)) {
+              return errorResponse('Invalid status. Expected draft, published, or archived.', 400, cors);
+            }
             const existing = await env.DB.prepare("SELECT * FROM contact_opportunities WHERE id = 'default'").first();
             if (existing) {
               await recordRevision(env.DB, 'contact_opportunities', 'default', existing, user.email, 'Updated contact & opportunities');
@@ -398,14 +516,14 @@ export default {
                WHERE id = 'default'`
             )
               .bind(
-                String(body.contact_email || ''),
-                String(body.office_location || ''),
-                String(body.lab_location || ''),
+                typeof body.contact_email === 'string' ? body.contact_email.trim() : '',
+                sanitizeText(body.office_location, 240),
+                sanitizeText(body.lab_location, 240),
                 body.show_contact_form ? 1 : 0,
                 JSON.stringify(body.opportunity_tracks_json ?? []),
                 JSON.stringify(body.application_guidelines_json ?? []),
-                String(body.disclaimer_text || ''),
-                String(body.status || 'published'),
+                sanitizeText(body.disclaimer_text, 1000),
+                status,
                 user.email
               )
               .run();
@@ -445,7 +563,9 @@ export default {
         }
 
         if (path === '/api/admin/publications/import-csv' && request.method === 'POST') {
-          const body = (await request.json()) as {
+          const parsedBody = await readJsonObject(request);
+          if (!parsedBody.ok) return errorResponse(parsedBody.error, 400, cors);
+          const body = parsedBody.data as {
             rows?: Array<{
               title: string;
               authors: string[];
@@ -456,11 +576,23 @@ export default {
               category?: string;
             }>;
           };
-          const rows = body.rows || [];
+          if (!Array.isArray(body.rows)) {
+            return errorResponse('Invalid CSV import payload: expected rows array.', 400, cors);
+          }
+          if (body.rows.length > 500) {
+            return errorResponse('CSV import batch exceeds maximum of 500 rows.', 413, cors);
+          }
+          const rows = body.rows;
           let imported = 0;
           let skipped = 0;
           for (const row of rows) {
-            if (!row.title || !row.journal) {
+            const cleanTitle = sanitizeText(row?.title, 500);
+            const cleanJournal = sanitizeText(row?.journal, 300);
+            if (!cleanTitle || !cleanJournal) {
+              skipped++;
+              continue;
+            }
+            if (row.year !== undefined && !isValidYear(row.year)) {
               skipped++;
               continue;
             }
@@ -468,13 +600,20 @@ export default {
               skipped++;
               continue;
             }
+            if (row.scholar_url && !validateSafeUrl(row.scholar_url)) {
+              skipped++;
+              continue;
+            }
             const existing = await env.DB.prepare('SELECT id FROM publications WHERE lower(title) = ?')
-              .bind(row.title.trim().toLowerCase())
+              .bind(cleanTitle.toLowerCase())
               .first();
             if (existing) {
               skipped++;
               continue;
             }
+            const safeAuthors = Array.isArray(row.authors)
+              ? row.authors.map((a) => sanitizeText(a, 120)).filter(Boolean).slice(0, 100)
+              : [];
             const id = `pub-${crypto.randomUUID().slice(0, 8)}`;
             await env.DB.prepare(
               `INSERT INTO publications (id, title, authors_json, journal, year, doi_url, scholar_url, category, status, updated_by)
@@ -482,13 +621,13 @@ export default {
             )
               .bind(
                 id,
-                row.title.trim(),
-                JSON.stringify(row.authors || []),
-                row.journal.trim(),
-                row.year || null,
-                row.doi_url || null,
-                row.scholar_url || '',
-                row.category || 'biophysics',
+                cleanTitle,
+                JSON.stringify(safeAuthors),
+                cleanJournal,
+                row.year ? Number(row.year) : null,
+                row.doi_url ? String(row.doi_url).trim() : null,
+                row.scholar_url ? String(row.scholar_url).trim() : '',
+                sanitizeText(row.category || 'biophysics', 80) || 'biophysics',
                 user.email
               )
               .run();
@@ -584,12 +723,14 @@ export default {
             return await handleListEntity(entity, env, cors);
           }
           if (segments.length === 1 && request.method === 'POST') {
-            const body = (await request.json()) as Record<string, unknown>;
-            return await handleUpsertEntity(entity, null, body, user, env, cors);
+            const parsedBody = await readJsonObject(request);
+            if (!parsedBody.ok) return errorResponse(parsedBody.error, 400, cors);
+            return await handleUpsertEntity(entity, null, parsedBody.data, user, env, cors);
           }
           if (segments.length === 2 && request.method === 'PUT') {
-            const body = (await request.json()) as Record<string, unknown>;
-            return await handleUpsertEntity(entity, id, body, user, env, cors);
+            const parsedBody = await readJsonObject(request);
+            if (!parsedBody.ok) return errorResponse(parsedBody.error, 400, cors);
+            return await handleUpsertEntity(entity, id, parsedBody.data, user, env, cors);
           }
           if (segments.length === 2 && request.method === 'DELETE') {
             return await handleDeleteEntity(entity, id, user, env, cors);

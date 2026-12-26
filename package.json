@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "build:staging": "vite build --mode staging",
+    "preview": "vite preview",
+    "typecheck:worker": "tsc -p worker/tsconfig.json --noEmit",
+    "deploy:staging": "npx wrangler deploy --env staging"
   },
   "dependencies": {
     "@react-three/drei": "^9.114.3",

@@ -1,19 +1,52 @@
 import { useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigationType } from 'react-router-dom';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
+const SCROLL_STORAGE_KEY = 'mms-lab-scroll-positions-v1';
+const MAX_SAVED_KEYS = 30;
+
+function readSavedPositions(): Record<string, number> {
+  try {
+    const raw = sessionStorage.getItem(SCROLL_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeSavedPositions(map: Record<string, number>): void {
+  try {
+    const entries = Object.entries(map);
+    const trimmed = entries.length > MAX_SAVED_KEYS ? entries.slice(-MAX_SAVED_KEYS) : entries;
+    sessionStorage.setItem(SCROLL_STORAGE_KEY, JSON.stringify(Object.fromEntries(trimmed)));
+  } catch {
+    // Ignore storage quota or restriction errors
+  }
+}
+
 export const SmoothScrollManager: React.FC = () => {
-  const { pathname } = useLocation();
+  const { pathname, hash, key } = useLocation();
+  const navigationType = useNavigationType();
   const lenisRef = useRef<Lenis | null>(null);
+  const positionsRef = useRef<Record<string, number>>(readSavedPositions());
+  const currentKeyRef = useRef<string>(key || pathname);
+
+  const isAdminRoute = pathname.startsWith('/admin');
 
   useEffect(() => {
-    const isAdminRoute = pathname.startsWith('/admin');
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+  }, []);
 
+  useEffect(() => {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (isAdminRoute || prefersReducedMotion) {
       return;
     }
@@ -47,21 +80,79 @@ export const SmoothScrollManager: React.FC = () => {
       lenis.destroy();
       lenisRef.current = null;
     };
-  }, [pathname.startsWith('/admin')]);
+  }, [isAdminRoute]);
 
+  // Continuously save scroll position for the active route key
   useEffect(() => {
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(0, { immediate: true });
+    currentKeyRef.current = key || pathname;
+    let rafId: number | null = null;
+
+    const persistCurrent = () => {
+      const y = Math.max(0, Math.round(window.scrollY || window.pageYOffset || 0));
+      positionsRef.current[currentKeyRef.current] = y;
+      writeSavedPositions(positionsRef.current);
+    };
+
+    const handleScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        persistCurrent();
+      });
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('pagehide', persistCurrent);
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      persistCurrent();
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('pagehide', persistCurrent);
+    };
+  }, [key, pathname]);
+
+  // Restore scroll position on Back/Forward (POP), scroll to hash, or reset to top on forward navigation
+  useEffect(() => {
+    const routeKey = key || pathname;
+    const savedY = positionsRef.current[routeKey];
+
+    const scrollToY = (targetY: number, immediate: boolean) => {
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(targetY, { immediate });
+      } else {
+        window.scrollTo({ top: targetY, behavior: immediate ? 'auto' : 'smooth' });
+      }
+    };
+
+    let timer: number | null = null;
+
+    if (navigationType === 'POP' && typeof savedY === 'number') {
+      // Allow lazy route content to paint before restoring scroll offset
+      timer = window.setTimeout(() => {
+        scrollToY(savedY, true);
+        ScrollTrigger.refresh();
+      }, 60);
+    } else if (hash) {
+      const targetId = decodeURIComponent(hash.slice(1));
+      timer = window.setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        ScrollTrigger.refresh();
+      }, 90);
     } else {
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      scrollToY(0, true);
+      timer = window.setTimeout(() => {
+        ScrollTrigger.refresh();
+      }, 120);
     }
 
-    const timer = window.setTimeout(() => {
-      ScrollTrigger.refresh();
-    }, 120);
-
-    return () => window.clearTimeout(timer);
-  }, [pathname]);
+    return () => {
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, [pathname, hash, key, navigationType]);
 
   return null;
 };

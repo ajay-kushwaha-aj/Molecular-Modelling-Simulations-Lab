@@ -14,7 +14,8 @@ export function getCorsHeaders(request: Request, env: Env): Record<string, strin
     ...(allowOrigin ? { 'Access-Control-Allow-Origin': allowOrigin } : {}),
     'Access-Control-Allow-Credentials': 'true',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
+    'Access-Control-Expose-Headers': 'ETag',
     Vary: 'Origin',
   };
 }
@@ -40,6 +41,20 @@ export function errorResponse(
   extraHeaders: Record<string, string> = {}
 ): Response {
   return jsonResponse({ error: message }, status, extraHeaders);
+}
+
+export async function readJsonObject(
+  request: Request
+): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; error: string }> {
+  try {
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, error: 'Invalid JSON payload: expected a JSON object.' };
+    }
+    return { ok: true, data: parsed as Record<string, unknown> };
+  } catch {
+    return { ok: false, error: 'Malformed JSON request body.' };
+  }
 }
 
 export function normalizeDoiUrl(raw: string): string {

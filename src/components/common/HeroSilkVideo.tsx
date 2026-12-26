@@ -87,12 +87,24 @@ export const HeroSilkVideo: React.FC = () => {
     }
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === ' ' || e.key === 'k' || e.key === 'K') {
+      e.preventDefault();
+      togglePlay();
+    } else if (e.key === 'f' || e.key === 'F') {
+      e.preventDefault();
+      toggleFullscreen();
+    }
+  };
+
   return (
     <div
       ref={containerRef}
       role="region"
-      aria-label="Spider silk to molecular structure simulation video"
-      className="group relative mx-auto aspect-video max-h-[54svh] w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#090D12] shadow-lg"
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+      aria-label="Spider silk to molecular structure simulation video. Press Space or K to play or pause, F for fullscreen."
+      className="group relative mx-auto aspect-video max-h-[54svh] w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#090D12] shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]"
     >
       <video
         ref={videoRef}

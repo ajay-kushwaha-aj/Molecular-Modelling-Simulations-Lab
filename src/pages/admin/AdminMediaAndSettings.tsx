@@ -27,6 +27,7 @@ import {
   type UsageStatsPayload,
 } from '../../lib/cmsApi';
 import { compressImageIfNeeded } from '../../utils/imageCompress';
+import { validatePostCompressionFile, validatePreUploadFile } from '../../utils/uploadValidation';
 import { useCmsData } from '../../context/CmsDataContext';
 import { AdminConfirmModal } from '../../components/admin/AdminConfirmModal';
 import { AdminSlideDrawer } from '../../components/admin/AdminSlideDrawer';
@@ -72,14 +73,27 @@ export const AdminMediaPanel: React.FC<{
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawFile = e.target.files?.[0];
     if (!rawFile) return;
+
+    const preCheck = validatePreUploadFile(rawFile, { allowPdf: true });
+    if (!preCheck.ok) {
+      onNotify(preCheck.error || 'Unsupported file.', 'error');
+      e.target.value = '';
+      return;
+    }
+
     setUploading(true);
     try {
       const file = await compressImageIfNeeded(rawFile);
+      const postCheck = validatePostCompressionFile(file);
+      if (!postCheck.ok) {
+        onNotify(postCheck.error || 'File exceeds size limit.', 'error');
+        return;
+      }
       await uploadMediaAdmin(file, folder, altText, caption);
       setAltText('');
       setCaption('');
       await load();
-      onNotify(`Uploaded "${file.name}" to Cloudflare R2.`);
+      onNotify(`Uploaded "${file.name}".`);
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Upload failed.', 'error');
     } finally {
@@ -189,10 +203,10 @@ export const AdminMediaPanel: React.FC<{
           }}
         >
           <Upload className="h-4 w-4" />
-          <span>{uploading ? 'Compressing & Uploading…' : 'Upload JPG / PNG / WebP / SVG / PDF'}</span>
+          <span>{uploading ? 'Compressing & Uploading…' : 'Upload JPG / PNG / WebP / PDF'}</span>
           <input
             type="file"
-            accept=".jpg,.jpeg,.png,.webp,.svg,.pdf"
+            accept=".jpg,.jpeg,.png,.webp,.pdf"
             onChange={(e) => void handleUpload(e)}
             disabled={uploading}
             className="sr-only"

@@ -8,16 +8,18 @@ import {
   upsertAdminEntity,
 } from '../../lib/cmsApi';
 import { compressImageIfNeeded } from '../../utils/imageCompress';
+import { validatePostCompressionFile, validatePreUploadFile } from '../../utils/uploadValidation';
 import { useCmsData } from '../../context/CmsDataContext';
 import { AdminSlideDrawer } from './AdminSlideDrawer';
 import { AdminConfirmModal } from './AdminConfirmModal';
 import { AdminSwitch } from './AdminSwitch';
+import type { AdminToastAction } from './AdminToast';
 
 interface AdminNoticesTabProps {
   items: Array<Record<string, unknown>>;
   loading: boolean;
   onItemsChange: (next: Array<Record<string, unknown>>) => void;
-  onNotify: (msg: string, variant?: 'success' | 'error') => void;
+  onNotify: (msg: string, variant?: 'success' | 'error', action?: AdminToastAction) => void;
   openCreateSignal?: number;
 }
 
@@ -111,7 +113,30 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
       );
       onItemsChange(items.map((row) => (String(row.id) === id ? res.item : row)));
       void refreshPublicCms();
-      onNotify(nextVisible ? 'Notice is now visible on the website.' : 'Notice hidden from website.');
+      onNotify(
+        nextVisible ? 'Notice is now visible on the website.' : 'Notice hidden from website.',
+        'success',
+        {
+          label: 'Undo',
+          onClick: async () => {
+            try {
+              const reverted = await triggerWorkflowAction(
+                'announcements',
+                id,
+                nextVisible ? 'unpublish' : 'publish'
+              );
+              onItemsChange(items.map((row) => (String(row.id) === id ? reverted.item : row)));
+              void refreshPublicCms();
+              onNotify('Visibility change undone.');
+            } catch (undoErr) {
+              onNotify(
+                undoErr instanceof Error ? undoErr.message : 'Could not undo visibility change.',
+                'error'
+              );
+            }
+          },
+        }
+      );
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Failed to update visibility.', 'error');
     } finally {
@@ -137,7 +162,27 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
       onNotify(
         nextNew
           ? 'Marked notice as NEW on Notice Board.'
-          : 'Removed NEW badge from notice.'
+          : 'Removed NEW badge from notice.',
+        'success',
+        {
+          label: 'Undo',
+          onClick: async () => {
+            try {
+              const reverted = await upsertAdminEntity('announcements', id, {
+                ...saved.item,
+                is_featured: nextNew ? 0 : 1,
+              });
+              onItemsChange(items.map((row) => (String(row.id) === id ? reverted.item : row)));
+              void refreshPublicCms();
+              onNotify('NEW badge change undone.');
+            } catch (undoErr) {
+              onNotify(
+                undoErr instanceof Error ? undoErr.message : 'Could not undo change.',
+                'error'
+              );
+            }
+          },
+        }
       );
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Failed to update NEW status.', 'error');
@@ -149,9 +194,22 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
   const handleAttachmentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawFile = e.target.files?.[0];
     if (!rawFile || !editing) return;
+
+    const preCheck = validatePreUploadFile(rawFile, { allowPdf: true });
+    if (!preCheck.ok) {
+      onNotify(preCheck.error || 'Unsupported file.', 'error');
+      e.target.value = '';
+      return;
+    }
+
     setUploadingFile(true);
     try {
       const fileToUpload = await compressImageIfNeeded(rawFile);
+      const postCheck = validatePostCompressionFile(fileToUpload);
+      if (!postCheck.ok) {
+        onNotify(postCheck.error || 'File exceeds size limit.', 'error');
+        return;
+      }
       const res = await uploadMediaAdmin(
         fileToUpload,
         'notices',
@@ -217,11 +275,28 @@ export const AdminNoticesTab: React.FC<AdminNoticesTabProps> = ({
     const id = String(deleteTarget.id);
     setDeleting(true);
     try {
+      const snapshot = deleteTarget;
       await deleteAdminEntity('announcements', id);
-      onItemsChange(items.filter((row) => String(row.id) !== id));
+      const remaining = items.filter((row) => String(row.id) !== id);
+      onItemsChange(remaining);
       setDeleteTarget(null);
       void refreshPublicCms();
-      onNotify('Notice deleted.');
+      onNotify('Notice deleted.', 'success', {
+        label: 'Undo',
+        onClick: async () => {
+          try {
+            const restored = await upsertAdminEntity('announcements', id, snapshot);
+            onItemsChange([restored.item, ...remaining]);
+            void refreshPublicCms();
+            onNotify('Notice restored.');
+          } catch (undoErr) {
+            onNotify(
+              undoErr instanceof Error ? undoErr.message : 'Could not restore notice.',
+              'error'
+            );
+          }
+        },
+      });
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Failed to delete notice.', 'error');
     } finally {

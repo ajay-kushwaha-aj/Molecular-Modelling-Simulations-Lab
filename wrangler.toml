@@ -28,3 +28,22 @@ migrations_dir = "migrations"
 # Daily automatic Google Scholar citation & metrics sync (02:00 UTC)
 [triggers]
 crons = ["0 2 * * *"]
+
+# Staging environment (isolated Worker name so production is never overwritten)
+# Before deploying staging:
+#   1. Create a separate D1 database: npx wrangler d1 create mms-lab-db-staging
+#   2. Replace database_id below and run migrations with --env staging
+#   3. Set secrets for staging: npx wrangler secret put SESSION_SECRET --env staging
+[env.staging]
+name = "molecular-modelling-simulations-lab-staging"
+
+[env.staging.vars]
+ENVIRONMENT = "staging"
+ADMIN_ALLOWLIST_EMAILS = "moumitasaharay@uohyd.ac.in,ajaykushwahaa.aj@gmail.com"
+ALLOWED_ORIGIN = "https://molecular-modelling-simulations-lab-staging.workers.dev,http://localhost:5173"
+
+# [[env.staging.d1_databases]]
+# binding = "DB"
+# database_name = "mms-lab-db-staging"
+# database_id = "REPLACE_WITH_STAGING_D1_DATABASE_ID"
+# migrations_dir = "migrations"

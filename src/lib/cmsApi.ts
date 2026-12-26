@@ -55,6 +55,9 @@ async function apiFetch<T>(
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
 
+  const method = (init.method || 'GET').toUpperCase();
+  const isMutation = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
+
   let res: Response;
   try {
     res = await fetch(url, {
@@ -63,6 +66,7 @@ async function apiFetch<T>(
       credentials: 'include',
       headers: {
         ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+        ...(isMutation ? { 'X-Requested-With': 'fetch' } : {}),
         ...(init.headers || {}),
       },
     });
@@ -96,12 +100,21 @@ export function resolveMediaUrl(url: string | null | undefined): string {
   return url;
 }
 
-export async function fetchPublicBootstrap(): Promise<Record<string, unknown> | null> {
+export async function fetchPublicBootstrap(
+  bypassCache = false
+): Promise<Record<string, unknown> | null> {
   if (!API_BASE) return null;
+  if (bypassCache) {
+    return apiFetch<Record<string, unknown>>(
+      `/api/public/bootstrap?_ts=${Date.now()}`,
+      { cache: 'no-store' },
+      7000
+    );
+  }
   return apiFetch<Record<string, unknown>>(
-    `/api/public/bootstrap?_ts=${Date.now()}`,
-    { cache: 'no-store' },
-    5000
+    '/api/public/bootstrap',
+    { cache: 'default' },
+    7000
   );
 }
 

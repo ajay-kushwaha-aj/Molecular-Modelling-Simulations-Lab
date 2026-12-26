@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUp, Lock, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowUp, Mail, MapPin, Phone } from 'lucide-react';
 import { useCmsData } from '../../context/CmsDataContext';
 import { LabLogo } from '../common/LabLogo';
 import { SocialLinks } from '../common/SocialLinks';
@@ -126,13 +126,6 @@ export const Footer: React.FC = () => {
                 Ajay Kushwaha
               </a>
             </p>
-            <Link
-              to="/admin"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-2.5 py-1 text-sky-200 hover:text-white hover:border-sky-300/40 transition-colors"
-            >
-              <Lock className="h-3 w-3" strokeWidth={1.75} />
-              <span>Admin Portal</span>
-            </Link>
           </div>
         </div>
       </div>
