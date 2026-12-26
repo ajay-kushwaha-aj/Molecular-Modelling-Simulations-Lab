@@ -200,25 +200,21 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
               [
                 {
                   title: 'Add Publication',
-                  desc: 'Log a journal paper or DOI',
                   tab: 'publications' as const,
                   icon: BookOpen,
                 },
                 {
                   title: 'Add Lab Member',
-                  desc: 'Add Ph.D. scholar, fellow or alumni',
                   tab: 'people' as const,
                   icon: Users,
                 },
                 {
                   title: 'Post Announcement',
-                  desc: 'Publish a notice to the Home Notice Board',
                   tab: 'announcements' as const,
                   icon: Bell,
                 },
                 {
                   title: 'Upload Lab Photo',
-                  desc: 'Add an activity or gallery moment',
                   tab: 'activities' as const,
                   icon: ImageIcon,
                 },
@@ -230,7 +226,7 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
                   key={action.title}
                   type="button"
                   onClick={() => onQuickCreate(action.tab)}
-                  className="flex items-start gap-3 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-canvas)]/60 p-3.5 text-left transition-colors hover:border-[var(--admin-secondary)] hover:bg-[var(--admin-hover)]"
+                  className="flex items-center gap-3 rounded-xl border border-[var(--admin-border)] bg-[var(--admin-canvas)]/60 px-4 py-3.5 text-left transition-colors hover:border-[var(--admin-secondary)] hover:bg-[var(--admin-hover)]"
                 >
                   <div
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
@@ -241,13 +237,8 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
                   >
                     <Icon className="h-4 w-4" />
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-[13px] font-semibold text-[var(--admin-text)]">
-                      + {action.title}
-                    </div>
-                    <div className="mt-0.5 text-[11.5px] text-[var(--admin-text-muted)]">
-                      {action.desc}
-                    </div>
+                  <div className="min-w-0 text-[13px] font-semibold text-[var(--admin-text)]">
+                    + {action.title}
                   </div>
                 </button>
               );

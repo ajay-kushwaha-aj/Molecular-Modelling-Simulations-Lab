@@ -37,12 +37,13 @@ const TAB_TITLES: Record<AdminTabId, string> = {
   people: 'Team & Scholars',
   projects: 'Funded Grants',
   activities: 'Activities & Gallery',
+  contact: 'Contact & Opportunities',
   media: 'Media Library',
   'audit-logs': 'Administrative Audit Logs',
   settings: 'Lab Settings',
 };
 
-type SettingsSubTab = 'settings' | 'homepage' | 'contact' | 'governance';
+type SettingsSubTab = 'settings' | 'homepage' | 'governance';
 
 export const AdminPortalPage: React.FC = () => {
   const navigate = useNavigate();
@@ -53,11 +54,15 @@ export const AdminPortalPage: React.FC = () => {
   const [authError, setAuthError] = useState<string | null>(null);
 
   const rawTab = searchParams.get('tab') as AdminTabId | null;
+  const rawSub = searchParams.get('section');
   const activeTab: AdminTabId =
-    rawTab && rawTab in TAB_TITLES ? rawTab : 'overview';
-  const rawSub = searchParams.get('section') as SettingsSubTab | null;
+    rawTab === 'settings' && rawSub === 'contact'
+      ? 'contact'
+      : rawTab && rawTab in TAB_TITLES
+        ? rawTab
+        : 'overview';
   const settingsSubTab: SettingsSubTab =
-    rawSub === 'homepage' || rawSub === 'contact' || rawSub === 'governance'
+    rawSub === 'homepage' || rawSub === 'governance'
       ? rawSub
       : 'settings';
 
@@ -92,7 +97,7 @@ export const AdminPortalPage: React.FC = () => {
   );
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
 
   const [toast, setToast] = useState<{
     message: string;
@@ -355,11 +360,7 @@ export const AdminPortalPage: React.FC = () => {
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
         />
 
-        <main
-          className={`mx-auto w-full flex-1 p-5 sm:p-8 transition-all duration-200 ${
-            sidebarCollapsed ? 'max-w-7xl' : 'max-w-6xl'
-          }`}
-        >
+        <main className="mx-auto w-full max-w-[1440px] flex-1 p-5 sm:p-8 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
           {activeTab === 'overview' && dashboardError && (
             <div
               role="alert"
@@ -464,6 +465,20 @@ export const AdminPortalPage: React.FC = () => {
             />
           )}
 
+          {activeTab === 'contact' && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[var(--admin-text)]">
+                  Contact &amp; Opportunities
+                </h2>
+                <p className="mt-0.5 text-[13.5px] text-[var(--admin-text-muted)]">
+                  Manage contact details, opportunity tracks, and enquiry page guidance.
+                </p>
+              </div>
+              <AdminSingletonEditor target="contact" onNotify={notify} />
+            </div>
+          )}
+
           {activeTab === 'media' && (
             <AdminMediaPanel onNotify={notify} onCountChange={setMediaCount} />
           )}
@@ -480,7 +495,7 @@ export const AdminPortalPage: React.FC = () => {
                     Lab Settings
                   </h2>
                   <p className="mt-0.5 text-[13.5px] text-[var(--admin-text-muted)]">
-                    Configure lab identity, homepage metrics, contact page, and access control.
+                    Configure lab identity, homepage metrics, and access control.
                   </p>
                 </div>
               </div>
@@ -490,7 +505,6 @@ export const AdminPortalPage: React.FC = () => {
                   [
                     { id: 'settings', label: 'General & SEO' },
                     { id: 'homepage', label: 'Homepage Manager' },
-                    { id: 'contact', label: 'Contact & Opportunities' },
                     { id: 'governance', label: 'Users & Backups' },
                   ] as const
                 ).map((sub) => {
@@ -520,9 +534,6 @@ export const AdminPortalPage: React.FC = () => {
               )}
               {settingsSubTab === 'homepage' && (
                 <AdminSingletonEditor target="homepage" onNotify={notify} />
-              )}
-              {settingsSubTab === 'contact' && (
-                <AdminSingletonEditor target="contact" onNotify={notify} />
               )}
               {settingsSubTab === 'governance' && (
                 <AdminGovernancePanel user={user} onNotify={notify} />

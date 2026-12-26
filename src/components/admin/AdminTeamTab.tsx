@@ -583,8 +583,6 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
             const hydrated = openEditorWithHydration(item);
             const name = String(hydrated.full_name || 'Unnamed Member');
             const role = String(hydrated.role_title || 'Member');
-            const topic = String(hydrated.research_topic || hydrated.short_bio || '');
-            const email = hydrated.email ? String(hydrated.email) : '';
             const joinedYear = hydrated.office_room ? String(hydrated.office_room) : '';
             const catUpper = String(item.category || '').toUpperCase();
             const isAlumni = catUpper === 'ALUMNI';
@@ -598,19 +596,19 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
             return (
               <div
                 key={id}
-                className="flex flex-col justify-between gap-4 rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 transition-all hover:border-[#0284C7]"
+                className="group/card flex h-full flex-col justify-between rounded-2xl border border-[var(--admin-border-strong)]/70 bg-[var(--admin-surface)] shadow-sm shadow-black/5 dark:shadow-black/30 transition-all duration-200 hover:border-[var(--admin-secondary)]/80 hover:shadow-md"
               >
-                {/* Top Row */}
-                <div className="flex items-start gap-3.5">
+                {/* Clean Minimal Identity Header */}
+                <div className="flex items-center gap-4 p-5">
                   {photoUrl ? (
                     <img
                       src={photoUrl}
                       alt={name}
-                      className="h-[52px] w-[52px] shrink-0 rounded-xl border border-[var(--admin-border)] object-cover"
+                      className="h-14 w-14 shrink-0 rounded-xl border border-[var(--admin-border)] object-cover object-top"
                     />
                   ) : (
                     <div
-                      className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl border border-[var(--admin-border)] font-display text-sm font-bold"
+                      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[var(--admin-border)] font-display text-base font-bold"
                       style={{
                         backgroundColor: 'var(--admin-tinted)',
                         color: 'var(--admin-primary)',
@@ -620,51 +618,39 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
                     </div>
                   )}
 
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-display text-[15px] font-bold leading-snug tracking-[-0.02em] text-[var(--admin-text)]">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <h3
+                      title={name}
+                      className="truncate font-display text-[15.5px] font-bold leading-snug tracking-[-0.02em] text-[var(--admin-text)]"
+                    >
                       {name}
                     </h3>
                     <p
-                      className="mt-0.5 truncate text-xs font-medium"
+                      title={role}
+                      className="truncate text-xs font-medium"
                       style={{ color: 'var(--admin-secondary)' }}
                     >
                       {role}
                     </p>
                     {joinedYear && (
-                      <p className="mt-0.5 truncate font-mono text-[10.5px] text-[var(--admin-text-muted)]">
+                      <p className="truncate font-mono text-[10.5px] text-[var(--admin-text-muted)]">
                         {joinedYear}
                       </p>
                     )}
                   </div>
                 </div>
 
-                {/* Middle: Research Topic + Optional Email */}
-                <div className="space-y-2">
-                  <p className="line-clamp-2 text-xs leading-relaxed text-[var(--admin-text-secondary)]">
-                    {topic || 'Computational biophysics & molecular dynamics research.'}
-                  </p>
-                  {email && (
-                    <a
-                      href={`mailto:${email}`}
-                      className="inline-flex max-w-full items-center gap-1.5 truncate font-mono text-[11px] text-[var(--admin-text-muted)] hover:text-[var(--admin-secondary)]"
-                    >
-                      <Mail className="h-3 w-3 shrink-0" />
-                      <span className="truncate">{email}</span>
-                    </a>
-                  )}
-                </div>
-
-                {/* Bottom Footer */}
-                <div className="flex items-center justify-between gap-2 border-t border-[var(--admin-border)] pt-3">
+                {/* Elevated Minimal Footer Bar */}
+                <div className="flex items-center justify-between gap-2 rounded-b-2xl border-t border-[var(--admin-border)] bg-[var(--admin-canvas)]/45 px-5 py-3">
                   {isPi ? (
                     <span
-                      className="rounded-md px-2.5 py-0.5 font-mono text-[10.5px] font-semibold"
+                      className="inline-flex items-center rounded-md px-2.5 py-1 font-mono text-[10.5px] font-semibold"
                       style={{
                         backgroundColor: 'var(--admin-secondary-soft)',
                         color: 'var(--admin-secondary)',
                       }}
                     >
-                      Principal Investigator
+                      PI
                     </span>
                   ) : (
                     <button
@@ -672,7 +658,7 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
                       disabled={busyId === id}
                       onClick={() => void handleToggleAlumni(item)}
                       title="Click to toggle Active / Alumni status"
-                      className="rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-medium transition-opacity hover:opacity-80 disabled:opacity-50"
+                      className="inline-flex items-center rounded-md px-2.5 py-1 font-mono text-[10.5px] font-semibold transition-opacity hover:opacity-80 disabled:opacity-50"
                       style={
                         isAlumni
                           ? {
@@ -685,7 +671,7 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
                             }
                       }
                     >
-                      {isAlumni ? 'Alumni' : 'Active Member'}
+                      {isAlumni ? 'Alumni' : 'Active'}
                     </button>
                   )}
 
@@ -695,7 +681,7 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
                         type="button"
                         onClick={() => setViewing(hydrated)}
                         aria-label={`View full profile of ${name}`}
-                        className="inline-flex items-center justify-center rounded-lg border border-[var(--admin-border)] p-1.5 text-[var(--admin-text-secondary)] transition-colors hover:border-[var(--admin-secondary)] hover:text-[var(--admin-secondary)]"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-secondary)] transition-colors hover:border-[var(--admin-secondary)] hover:text-[var(--admin-secondary)]"
                       >
                         <Eye className="h-3.5 w-3.5" />
                       </button>
@@ -703,26 +689,43 @@ export const AdminTeamTab: React.FC<AdminTeamTabProps> = ({
                         role="tooltip"
                         className="pointer-events-none absolute left-1/2 bottom-full z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md border border-[var(--admin-border)] bg-[var(--admin-text)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--admin-surface)] opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
                       >
-                        View Full Profile
+                        View Profile
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setEditing(openEditorWithHydration(item))}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--admin-border)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--admin-text-secondary)] transition-colors hover:border-[var(--admin-secondary)] hover:text-[var(--admin-secondary)]"
-                    >
-                      <Pencil className="h-3 w-3" />
-                      <span>Edit</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTarget(item)}
-                      aria-label={`Remove ${name}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--admin-border)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--admin-text-muted)] transition-colors hover:border-[var(--admin-danger)] hover:bg-[var(--admin-danger-soft)] hover:text-[var(--admin-danger)]"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                      <span>Remove</span>
-                    </button>
+
+                    <div className="relative group">
+                      <button
+                        type="button"
+                        onClick={() => setEditing(openEditorWithHydration(item))}
+                        aria-label={`Edit ${name}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-secondary)] transition-colors hover:border-[var(--admin-secondary)] hover:text-[var(--admin-secondary)]"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <span
+                        role="tooltip"
+                        className="pointer-events-none absolute left-1/2 bottom-full z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md border border-[var(--admin-border)] bg-[var(--admin-text)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--admin-surface)] opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                      >
+                        Edit
+                      </span>
+                    </div>
+
+                    <div className="relative group">
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(item)}
+                        aria-label={`Remove ${name}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-muted)] transition-colors hover:border-[var(--admin-danger)] hover:bg-[var(--admin-danger-soft)] hover:text-[var(--admin-danger)]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                      <span
+                        role="tooltip"
+                        className="pointer-events-none absolute right-0 bottom-full z-30 mb-1.5 whitespace-nowrap rounded-md border border-[var(--admin-border)] bg-[var(--admin-text)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--admin-surface)] opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+                      >
+                        Remove
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>

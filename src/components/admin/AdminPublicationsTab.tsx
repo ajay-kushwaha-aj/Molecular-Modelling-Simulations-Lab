@@ -295,124 +295,138 @@ export const AdminPublicationsTab: React.FC<AdminPublicationsTabProps> = ({
         </div>
       </div>
 
-      {/* Structured Rows Card */}
-      <div className="overflow-hidden rounded-[14px] border border-[var(--admin-border)] bg-[var(--admin-surface)]">
-        {loading && items.length === 0 ? (
-          <div className="divide-y divide-[var(--admin-border)]">
-            {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="h-24 animate-pulse p-5" />
-            ))}
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="p-10 text-center">
-            <p className="text-sm font-medium text-[var(--admin-text)]">No publications found</p>
-            <p className="mt-1 text-xs text-[var(--admin-text-muted)]">
-              Try adjusting your search or category filter, or add a new paper.
-            </p>
-          </div>
-        ) : (
-          <div className="divide-y divide-[var(--admin-border)]">
-            {filtered.map((item) => {
-              const id = String(item.id);
-              const year = item.year ? String(item.year) : '—';
-              const citations = Number(item.citations || 0);
-              const category = String(item.category || 'biophysics');
-              const authors = parseAuthors(item.authors_json);
-              const journal = String(item.journal || '');
-              const doiUrl = item.doi_url ? String(item.doi_url) : '';
+      {/* Separated Elevated Publication Cards */}
+      {loading && items.length === 0 ? (
+        <div className="space-y-3">
+          {[1, 2, 3, 4].map((n) => (
+            <div
+              key={n}
+              className="h-28 animate-pulse rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5"
+            />
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-2xl border border-[var(--admin-border-strong)]/65 bg-[var(--admin-surface)] p-10 text-center shadow-sm">
+          <p className="text-sm font-medium text-[var(--admin-text)]">No publications found</p>
+          <p className="mt-1 text-xs text-[var(--admin-text-muted)]">
+            Try adjusting your search or category filter, or add a new paper.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((item) => {
+            const id = String(item.id);
+            const year = item.year ? String(item.year) : '—';
+            const citations = Number(item.citations || 0);
+            const category = String(item.category || 'biophysics');
+            const authors = parseAuthors(item.authors_json);
+            const journal = String(item.journal || '');
+            const doiUrl = item.doi_url ? String(item.doi_url) : '';
+            const hasAbstract = Boolean(item.abstract && String(item.abstract).trim());
 
-              return (
-                <div
-                  key={id}
-                  className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-[var(--admin-hover)]/60 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className="rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-semibold"
-                        style={{
-                          backgroundColor: 'var(--admin-primary)',
-                          color: 'var(--admin-on-primary)',
-                        }}
-                      >
-                        {year}
+            return (
+              <article
+                key={id}
+                className="flex flex-col gap-4 rounded-2xl border border-[var(--admin-border-strong)]/65 bg-[var(--admin-surface)] p-5 shadow-sm shadow-black/5 dark:shadow-black/25 transition-all duration-200 hover:border-[var(--admin-secondary)]/80 hover:shadow-md sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+              >
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className="rounded-md px-2 py-0.5 font-mono text-[10.5px] font-bold"
+                      style={{
+                        backgroundColor: 'var(--admin-primary)',
+                        color: 'var(--admin-on-primary)',
+                      }}
+                    >
+                      {year}
+                    </span>
+
+                    <span
+                      className="rounded-md px-2 py-0.5 font-mono text-[10.5px] font-medium"
+                      style={{
+                        backgroundColor: 'var(--admin-secondary-soft)',
+                        color: 'var(--admin-secondary)',
+                      }}
+                    >
+                      {citations} Citations
+                    </span>
+
+                    <span
+                      className="rounded-md px-2 py-0.5 font-mono text-[10.5px] font-medium capitalize"
+                      style={{
+                        backgroundColor: 'var(--admin-tertiary-soft)',
+                        color: 'var(--admin-tertiary)',
+                      }}
+                    >
+                      {category}
+                    </span>
+
+                    {hasAbstract && (
+                      <span className="rounded-md border border-[var(--admin-border)] bg-[var(--admin-canvas)]/60 px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--admin-text-muted)]">
+                        Abstract
                       </span>
-
-                      <span
-                        className="rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-medium"
-                        style={{
-                          backgroundColor: 'var(--admin-secondary-soft)',
-                          color: 'var(--admin-secondary)',
-                        }}
-                      >
-                        {citations} Citations
-                      </span>
-
-                      <span
-                        className="rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-medium capitalize"
-                        style={{
-                          backgroundColor: 'var(--admin-tertiary-soft)',
-                          color: 'var(--admin-tertiary)',
-                        }}
-                      >
-                        {category}
-                      </span>
-                    </div>
-
-                    <h3 className="font-display text-[14.5px] font-bold leading-snug text-[var(--admin-text)]">
-                      {String(item.title || 'Untitled Paper')}
-                    </h3>
-
-                    <p className="text-xs text-[var(--admin-text-secondary)]">
-                      {authors && <span>{authors}</span>}
-                      {authors && journal && <span> · </span>}
-                      {journal && <em className="text-[var(--admin-text-muted)]">{journal}</em>}
-                    </p>
+                    )}
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    {doiUrl && (
-                      <a
-                        href={doiUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title="Open DOI"
-                        aria-label="Open DOI"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--admin-border)] text-[var(--admin-text-muted)] transition-colors hover:border-[var(--admin-secondary)] hover:text-[var(--admin-secondary)]"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
+                  <h3 className="font-display text-[15px] font-bold leading-snug text-[var(--admin-text)]">
+                    {String(item.title || 'Untitled Paper')}
+                  </h3>
+
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-relaxed">
+                    {authors && (
+                      <span className="text-[var(--admin-text-secondary)]">{authors}</span>
                     )}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setEditing({
-                          ...item,
-                          authors_json: parseAuthors(item.authors_json),
-                        })
-                      }
-                      title="Edit Paper"
-                      aria-label="Edit Paper"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--admin-border)] text-[var(--admin-text-secondary)] transition-colors hover:border-[var(--admin-secondary)] hover:text-[var(--admin-secondary)]"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTarget(item)}
-                      title="Delete Paper"
-                      aria-label="Delete Paper"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--admin-border)] text-[var(--admin-text-muted)] transition-colors hover:border-[var(--admin-danger)] hover:bg-[var(--admin-danger-soft)] hover:text-[var(--admin-danger)]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    {authors && journal && (
+                      <span className="text-[var(--admin-text-muted)]">·</span>
+                    )}
+                    {journal && (
+                      <em className="font-medium text-[var(--admin-text-muted)]">{journal}</em>
+                    )}
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+
+                <div className="flex shrink-0 items-center justify-end gap-1.5 border-t border-[var(--admin-border)]/70 pt-3 sm:border-t-0 sm:pt-0">
+                  {doiUrl && (
+                    <a
+                      href={doiUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Open DOI"
+                      aria-label="Open DOI"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--admin-border)] bg-[var(--admin-canvas)]/50 text-[var(--admin-text-muted)] transition-colors hover:border-[var(--admin-secondary)] hover:text-[var(--admin-secondary)]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditing({
+                        ...item,
+                        authors_json: parseAuthors(item.authors_json),
+                      })
+                    }
+                    title="Edit Paper"
+                    aria-label="Edit Paper"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--admin-border)] bg-[var(--admin-canvas)]/50 text-[var(--admin-text-secondary)] transition-colors hover:border-[var(--admin-secondary)] hover:text-[var(--admin-secondary)]"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(item)}
+                    title="Delete Paper"
+                    aria-label="Delete Paper"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--admin-border)] bg-[var(--admin-canvas)]/50 text-[var(--admin-text-muted)] transition-colors hover:border-[var(--admin-danger)] hover:bg-[var(--admin-danger-soft)] hover:text-[var(--admin-danger)]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
 
       {/* Add / Edit Paper Slide-Over Drawer */}
       <AdminSlideDrawer
