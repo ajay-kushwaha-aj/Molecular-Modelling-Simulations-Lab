@@ -327,12 +327,8 @@ export const AdminPublicationsTab: React.FC<AdminPublicationsTabProps> = ({
             return (
               <article
                 key={id}
-                className="group relative flex flex-col gap-4 rounded-2xl border border-[var(--admin-border-strong)]/65 bg-[var(--admin-surface)] p-5 shadow-sm shadow-black/5 dark:shadow-black/25 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-[var(--admin-secondary)] hover:bg-[var(--admin-hover)] hover:shadow-lg hover:shadow-sky-500/10 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+                className="relative flex flex-col gap-4 rounded-2xl border border-[var(--admin-border-strong)]/65 bg-[var(--admin-surface)] p-5 shadow-sm shadow-black/5 dark:shadow-black/25 transition-transform duration-150 ease-out hover:-translate-y-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
               >
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-0 top-3.5 bottom-3.5 w-[3px] origin-center rounded-r-full bg-[var(--admin-secondary)] opacity-0 scale-y-50 transition-all duration-200 group-hover:opacity-100 group-hover:scale-y-100"
-                />
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
@@ -372,7 +368,7 @@ export const AdminPublicationsTab: React.FC<AdminPublicationsTabProps> = ({
                     )}
                   </div>
 
-                  <h3 className="font-display text-[15px] font-bold leading-snug text-[var(--admin-text)] transition-colors duration-200 group-hover:text-[var(--admin-primary)]">
+                  <h3 className="font-display text-[15px] font-bold leading-snug text-[var(--admin-text)]">
                     {String(item.title || 'Untitled Paper')}
                   </h3>
 
